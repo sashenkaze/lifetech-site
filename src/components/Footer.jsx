@@ -1,0 +1,43 @@
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { COMMON_I18N } from '../data/i18n';
+
+export default function Footer() {
+  const { lang } = useApp();
+  const t = (key) => COMMON_I18N[lang][key] || key;
+
+  return (
+    <footer>
+      <div className="wrap foot-grid">
+        <div className="foot-brand">
+          <Link to="/" className="logo">
+            <span className="dot"></span>Lifetech<span style={{color:'var(--gold)'}}>.</span>
+          </Link>
+          <p>{t('footer_tag')}</p>
+        </div>
+        <div>
+          <h4>{t('footer_nav_label')}</h4>
+          <ul>
+            <li><Link to="/">{t('nav_home')}</Link></li>
+            <li><Link to="/about">{t('nav_about')}</Link></li>
+            <li><Link to="/solutions">{t('nav_solutions')}</Link></li>
+            <li><Link to="/beetpos">{t('nav_beetpos')}</Link></li>
+            <li><Link to="/contact">{t('nav_contact')}</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4>{t('footer_connect_label')}</h4>
+          <ul>
+            <li><a href="mailto:hello@lifetech.co.id">Email</a></li>
+            <li><a href="https://wa.me/6285133834350">WhatsApp</a></li>
+            <li><Link to="/contact">{t('nav_contactus')}</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="wrap foot-bottom">
+        <span>{t('footer_copyright')}</span>
+        <span>Jakarta, Indonesia</span>
+      </div>
+    </footer>
+  );
+}
