@@ -1,4 +1,4 @@
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import Layout from './components/Layout';
 import Home from './pages/Home';
@@ -9,10 +9,15 @@ import Insights from './pages/Insights';
 import Career from './pages/Career';
 import Contact from './pages/Contact';
 
+// ========== GITHUB PAGES SUPPORT ==========
+// Using BrowserRouter with basename for GitHub Pages
+// Base URL is /lifetech-site/ when deployed
+const basename = process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/';
+
 export default function App() {
   return (
     <AppProvider>
-      <HashRouter>
+      <BrowserRouter basename={basename}>
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -22,9 +27,12 @@ export default function App() {
             <Route path="/insights" element={<Insights />} />
             <Route path="/career" element={<Career />} />
             <Route path="/contact" element={<Contact />} />
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ==========
+            <Route path="*" element={<Navigate to="/" replace />} />
+            ========== END HARDCODED ========== */}
           </Routes>
         </Layout>
-      </HashRouter>
+      </BrowserRouter>
     </AppProvider>
   );
 }

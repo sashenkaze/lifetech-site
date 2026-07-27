@@ -1,10 +1,90 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { HOME_I18N } from '../data/i18n';
+import { useState, useEffect } from 'react';
 
 export default function Home() {
   const { lang } = useApp();
   const t = (key) => HOME_I18N[lang]?.[key] ?? key;
+
+  // ========== WORDPRESS API INTEGRATION ==========
+  const [wpData, setWpData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchHomeData = async () => {
+      try {
+        setLoading(true);
+        // Tentukan slug berdasarkan bahasa
+        const slug = lang === 'en' ? 'home-en' : 'home';
+        const apiUrl = `http://localhost/wordpress/wp-json/wp/v2/pages?slug=${slug}&_embed`;
+        
+        const response = await fetch(apiUrl);
+        if (!response.ok) throw new Error('Failed to fetch');
+        
+        const data = await response.json();
+        if (data && data.length > 0) {
+          setWpData(data[0]); // Ambil page pertama
+        }
+        setLoading(false);
+      } catch (err) {
+        setError(err.message);
+        setLoading(false);
+        console.error('WordPress API Error:', err);
+      }
+    };
+
+    fetchHomeData();
+  }, [lang]); // Re-fetch saat bahasa berubah
+
+  // Helper untuk ambil ACF field
+  const getACF = (fieldPath) => {
+    if (!wpData || !wpData.acf) return null;
+    const keys = fieldPath.split('.');
+    let value = wpData.acf;
+    for (const key of keys) {
+      if (value && typeof value === 'object') {
+        value = value[key];
+      } else {
+        return null;
+      }
+    }
+    return value;
+  };
+
+  // ========== DEBUG: Console log untuk cek struktur data ==========
+  useEffect(() => {
+    if (wpData) {
+      console.log('=== WORDPRESS DATA ===');
+      console.log('Full data:', wpData);
+      console.log('ACF fields:', wpData.acf);
+      console.log('home_overview:', wpData.acf.home_overview);
+      console.log('Card 1:', getACF('home_overview.card_1'));
+      console.log('Card 2:', getACF('home_overview.card_2'));
+    }
+  }, [wpData]);
+  // ========== END DEBUG ==========
+  // ========== END WORDPRESS API INTEGRATION ==========
+
+  // Loading state
+  if (loading) {
+    return (
+      <div style={{ padding: '100px 20px', textAlign: 'center' }}>
+        <p>Loading content from WordPress...</p>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div style={{ padding: '100px 20px', textAlign: 'center', color: 'red' }}>
+        <p>Error: {error}</p>
+        <p>Check console for details</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -30,15 +110,24 @@ export default function Home() {
           </svg>
         </div>
         <div className="wrap hero-inner">
+          {/* ========== WORDPRESS DATA ========== */}
+          <span className="eyebrow">{getACF('home_hero.hero_eyebrow') || t('hero_eyebrow')}</span>
+          <h1 dangerouslySetInnerHTML={{ __html: getACF('home_hero.hero_title_html') || t('hero_title_html') }} />
+          <p className="lead">{getACF('home_hero.hero_lead') || t('hero_lead')}</p>
+          {/* ========== END WORDPRESS DATA ========== */}
+
+          {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
           <span className="eyebrow">{t('hero_eyebrow')}</span>
           <h1 dangerouslySetInnerHTML={{ __html: t('hero_title_html') }} />
           <p className="lead">{t('hero_lead')}</p>
+          ========== END HARDCODED ========== */}
+
           <div className="hero-ctas">
             <Link to="/solutions" className="btn btn-primary">
-              <span>{t('hero_cta1')}</span>
+              <span>{getACF('home_hero.hero_cta1') || t('hero_cta1')}</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </Link>
-            <Link to="/contact" className="btn btn-ghost">{t('hero_cta2')}</Link>
+            <Link to="/contact" className="btn btn-ghost">{getACF('home_hero.hero_cta2') || t('hero_cta2')}</Link>
           </div>
         </div>
       </section>
@@ -47,10 +136,46 @@ export default function Home() {
       <section className="pad" aria-label="Quick solution overview">
         <div className="wrap">
           <div className="sec-head">
+            {/* ========== WORDPRESS DATA ========== */}
+            <span className="eyebrow">{getACF('home_overview.section_eyebrow') || t('overview_eyebrow')}</span>
+            <h2>{getACF('home_overview.section_title') || t('overview_title')}</h2>
+            {/* ========== END WORDPRESS DATA ========== */}
+
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
             <span className="eyebrow">{t('overview_eyebrow')}</span>
             <h2>{t('overview_title')}</h2>
+            ========== END HARDCODED ========== */}
           </div>
           <div className="overview-grid">
+            {/* ========== WORDPRESS DATA (CARDS 1-8) ========== */}
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((cardNum) => {
+              const card = getACF(`home_overview.card_${cardNum}`);
+              if (!card) return null;
+              
+              return (
+                <Link key={cardNum} className={`overview-card ${cardNum === 8 ? 'more' : ''}`} to={card.link || '#'}>
+                  <span className="qicon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      {cardNum === 1 && <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>}
+                      {cardNum === 2 && <><path d="M3 21h18M4 21V9l8-6 8 6v12M9 21v-6h6v6"/></>}
+                      {cardNum === 3 && <><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></>}
+                      {cardNum === 4 && <><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M16 3h-8v4h8z"/></>}
+                      {cardNum === 5 && <><path d="M4 8a2 2 0 100 4v4a2 2 0 002 2h12a2 2 0 002-2v-4a2 2 0 100-4V6a2 2 0 00-2-2H6a2 2 0 00-2 2z"/><path d="M9 4v16" strokeDasharray="2 2"/></>}
+                      {cardNum === 6 && <><rect x="6" y="8" width="12" height="10" rx="2"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/><path d="M12 8V5M9 5h6"/></>}
+                      {cardNum === 7 && <><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></>}
+                      {cardNum === 8 && <><path d="M5 12h14M13 6l6 6-6 6"/></>}
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>{card.title}</h3>
+                    <span>{card.description}</span>
+                  </div>
+                </Link>
+              );
+            })}
+            {/* ========== END WORDPRESS DATA (CARDS) ========== */}
+
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
             <Link className="overview-card" to="/about#units">
               <span className="qicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
               <div><h3>System Integrator</h3><span>{t('ov_si')}</span></div>
@@ -83,39 +208,58 @@ export default function Home() {
               <span className="qicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
               <div><h3>{t('ov_more_title')}</h3><span>{t('ov_more')}</span></div>
             </Link>
+            ========== END HARDCODED ========== */}
           </div>
         </div>
       </section>
 
-      {/* BEETPOS MINI */}
+      {/* BEETPOS */}
       <section className="mini-product bg-alt" id="beetpos">
         <div className="wrap mini-grid">
           <div>
+            {/* ========== WORDPRESS DATA ========== */}
+            <span className="beet-badge" style={{borderColor:'var(--line)', color:'var(--green)'}}>{getACF('home_beetpos.badge') || t('mini_beetpos_badge')}</span>
+            <h2>{getACF('home_beetpos.title') || t('mini_beetpos_title')}</h2>
+            <p>{getACF('home_beetpos.subtitle') || t('mini_beetpos_sub')}</p>
+            {/* ========== END WORDPRESS DATA ========== */}
+
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
             <span className="beet-badge" style={{borderColor:'var(--line)', color:'var(--green)'}}>{t('mini_beetpos_badge')}</span>
             <h2>{t('mini_beetpos_title')}</h2>
             <p>{t('mini_beetpos_sub')}</p>
+            ========== END HARDCODED ========== */}
+
             <div className="mini-ctas">
-              <a href="https://beetpos.lifetech.co.id/login" target="_blank" rel="noopener" className="btn btn-blue">
-                <span>{t('beetpos_login')}</span>
+              <a href={getACF('home_beetpos.primary_btn_link') || 'https://beetpos.lifetech.co.id/login'} target="_blank" rel="noopener" className="btn btn-blue">
+                <span>{getACF('home_beetpos.primary_btn_text') || t('beetpos_login')}</span>
               </a>
-              <Link to="/beetpos" className="btn btn-ghost">{t('mini_learn_more')}</Link>
+              <Link to="/beetpos" className="btn btn-ghost">{getACF('home_beetpos.secondary_btn_text') || t('mini_learn_more')}</Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* BEETTIX MINI */}
+      {/* BEETTIX */}
       <section className="mini-product" id="beettix">
         <div className="wrap mini-grid">
           <div>
+            {/* ========== WORDPRESS DATA ========== */}
+            <span className="beet-badge" style={{borderColor:'var(--line)', color:'var(--green)'}}>{getACF('home_beettix.badge') || t('mini_beettix_badge')}</span>
+            <h2>{getACF('home_beettix.title') || t('mini_beettix_title')}</h2>
+            <p>{getACF('home_beettix.subtitle') || t('mini_beettix_sub')}</p>
+            {/* ========== END WORDPRESS DATA ========== */}
+
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
             <span className="beet-badge" style={{borderColor:'var(--line)', color:'var(--green)'}}>{t('mini_beettix_badge')}</span>
             <h2>{t('mini_beettix_title')}</h2>
             <p>{t('mini_beettix_sub')}</p>
+            ========== END HARDCODED ========== */}
+
             <div className="mini-ctas">
-              <a href="https://beettix.lifetech.co.id/login" target="_blank" rel="noopener" className="btn btn-blue">
-                <span>{t('beettix_login')}</span>
+              <a href={getACF('home_beettix.primary_btn_link') || 'https://beettix.lifetech.co.id/login'} target="_blank" rel="noopener" className="btn btn-blue">
+                <span>{getACF('home_beettix.primary_btn_text') || t('beettix_login')}</span>
               </a>
-              <Link to="/contact" className="btn btn-ghost">{t('mini_contact_sales')}</Link>
+              <Link to="/contact" className="btn btn-ghost">{getACF('home_beettix.secondary_btn_text') || t('mini_contact_sales')}</Link>
             </div>
           </div>
         </div>
