@@ -270,12 +270,34 @@ export default function Home() {
         <div className="wrap">
           <div className="blog-highlight-head">
             <div>
+              {/* ========== WORDPRESS DATA ========== */}
+              <span className="eyebrow">{getACF('home_blog_highlight.section_eyebrow') || t('insights_eyebrow')}</span>
+              <h2 style={{marginTop:'14px', fontSize:'clamp(24px,3vw,34px)'}}>{getACF('home_blog_highlight.section_title') || t('blog_highlight_title')}</h2>
+              {/* ========== END WORDPRESS DATA ========== */}
+
+              {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
               <span className="eyebrow">{t('insights_eyebrow')}</span>
               <h2 style={{marginTop:'14px', fontSize:'clamp(24px,3vw,34px)'}}>{t('blog_highlight_title')}</h2>
+              ========== END HARDCODED ========== */}
             </div>
-            <Link to="/insights" className="btn btn-ghost">{t('blog_highlight_cta')}</Link>
+            <Link to={getACF('home_blog_highlight.cta_link') || '/insights'} className="btn btn-ghost">{getACF('home_blog_highlight.cta_text') || t('blog_highlight_cta')}</Link>
           </div>
           <div className="insight-grid">
+            {/* ========== WORDPRESS DATA (POSTS 1-3) ========== */}
+            {[1, 2, 3].map((postNum) => {
+              const post = getACF(`home_blog_highlight.post_${postNum}`);
+              if (!post) return null;
+              
+              return (
+                <div key={postNum} className="insight-card">
+                  <span className="insight-badge">{t('insights_badge')}</span>
+                  <h3>{post.post_title}</h3>
+                </div>
+              );
+            })}
+            {/* ========== END WORDPRESS DATA (POSTS) ========== */}
+
+            {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
             <div className="insight-card">
               <span className="insight-badge">{t('insights_badge')}</span>
               <h3>{t('insight1_title')}</h3>
@@ -288,6 +310,7 @@ export default function Home() {
               <span className="insight-badge">{t('insights_badge')}</span>
               <h3>{t('insight3_title')}</h3>
             </div>
+            ========== END HARDCODED ========== */}
           </div>
         </div>
       </section>
