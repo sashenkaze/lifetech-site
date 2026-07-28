@@ -257,7 +257,7 @@ export default function Home() {
             ========== END HARDCODED ========== */}
 
             <div className="mini-ctas">
-              <a href={getACF('home_beetpos.primary_btn_link') || 'https://beetpos.lifetech.co.id/login'} target="_blank" rel="noopener" className="btn btn-blue">
+              <a href={getACF('home_beetpos.primary_btn_link') || 'https://backoffice.beetpos.com/auth/login'} target="_blank" rel="noopener" className="btn btn-blue">
                 <span>{getACF('home_beetpos.primary_btn_text') || t('beetpos_login')}</span>
               </a>
               <Link to="/beetpos" className="btn btn-ghost">{getACF('home_beetpos.secondary_btn_text') || t('mini_learn_more')}</Link>
