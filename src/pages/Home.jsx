@@ -8,61 +8,46 @@ export default function Home() {
   const t = (key) => HOME_I18N[lang]?.[key] ?? key;
 
   // ========== WORDPRESS API INTEGRATION ==========
-  const [wpData, setWpData] = useState(null);
+  const [wpDataBoth, setWpDataBoth] = useState({ id: null, en: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Fetch data untuk 1 bahasa
+  const fetchLangData = async (langCode) => {
+    const slug = langCode === 'en' ? 'home-en' : 'home';
+    const apiUrl = `http://localhost/wordpress/wp-json/wp/v2/pages?slug=${slug}&_embed`;
+    const response = await fetch(apiUrl);
+    if (!response.ok) throw new Error(`Failed to fetch ${langCode}`);
+    const data = await response.json();
+    if (!data || data.length === 0) return null;
+    const pageData = data[0];
+
+    // Fetch blog posts
+    if (pageData.acf?.home_blog_highlight) {
+      const { post_1, post_2, post_3 } = pageData.acf.home_blog_highlight;
+      const posts = await Promise.all(
+        [post_1, post_2, post_3]
+          .filter(Boolean)
+          .map(async (id) => {
+            const res = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${id}`);
+            return res.ok ? res.json() : null;
+          })
+      );
+      pageData.acf.home_blog_highlight.blog_posts = posts.filter(Boolean);
+    }
+    return pageData;
+  };
+
+  // Prefetch KEDUA bahasa sekaligus saat pertama load
   useEffect(() => {
-    const fetchHomeData = async () => {
+    const fetchBoth = async () => {
       try {
         setLoading(true);
-        // Tentukan slug berdasarkan bahasa
-        const slug = lang === 'en' ? 'home-en' : 'home';
-        const apiUrl = `http://localhost/wordpress/wp-json/wp/v2/pages?slug=${slug}&_embed`;
-        
-        const response = await fetch(apiUrl);
-        if (!response.ok) throw new Error('Failed to fetch');
-        
-        const data = await response.json();
-        if (data && data.length > 0) {
-          const pageData = data[0];
-          
-          // Fetch post details untuk blog highlight
-          if (pageData.acf?.home_blog_highlight) {
-            const { post_1, post_2, post_3 } = pageData.acf.home_blog_highlight;
-            const posts = [];
-            
-            // Fetch each post detail
-            if (post_1) {
-              const postRes1 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_1}`);
-              if (postRes1.ok) {
-                const postData1 = await postRes1.json();
-                posts.push(postData1);
-              }
-            }
-            
-            if (post_2) {
-              const postRes2 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_2}`);
-              if (postRes2.ok) {
-                const postData2 = await postRes2.json();
-                posts.push(postData2);
-              }
-            }
-            
-            if (post_3) {
-              const postRes3 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_3}`);
-              if (postRes3.ok) {
-                const postData3 = await postRes3.json();
-                posts.push(postData3);
-              }
-            }
-            
-            // Merge post data ke ACF
-            pageData.acf.home_blog_highlight.blog_posts = posts;
-          }
-          
-          setWpData(pageData);
-        }
+        const [idData, enData] = await Promise.all([
+          fetchLangData('id'),
+          fetchLangData('en'),
+        ]);
+        setWpDataBoth({ id: idData, en: enData });
         setLoading(false);
       } catch (err) {
         setError(err.message);
@@ -70,9 +55,19 @@ export default function Home() {
         console.error('WordPress API Error:', err);
       }
     };
+    fetchBoth();
+  }, []); // Hanya fetch sekali saat mount
 
-    fetchHomeData();
-  }, [lang]); // Re-fetch saat bahasa berubah
+  // Ambil data sesuai bahasa aktif (tidak re-fetch)
+  const wpData = wpDataBoth[lang]; // Re-fetch saat bahasa berubah
+
+  // Helper decode HTML entities (fix &amp; dll dari WordPress API)
+  const decodeHTML = (str) => {
+    if (!str) return '';
+    const txt = document.createElement('textarea');
+    txt.innerHTML = str;
+    return txt.value;
+  };
 
   // Helper untuk ambil ACF field
   const getACF = (fieldPath) => {
@@ -110,23 +105,12 @@ export default function Home() {
   // ========== END DEBUG ==========
   // ========== END WORDPRESS API INTEGRATION ==========
 
-  // Loading state
-  if (loading) {
-    return (
-      <div style={{ padding: '100px 20px', textAlign: 'center' }}>
-        <p>Loading content from WordPress...</p>
-      </div>
-    );
-  }
+  // Loading state — tampilkan hardcoded dulu, WP data replace saat ready
+  // Tidak ada full-page loading spinner
 
-  // Error state
+  // Error state — silent fail, tetap tampil konten hardcoded
   if (error) {
-    return (
-      <div style={{ padding: '100px 20px', textAlign: 'center', color: 'red' }}>
-        <p>Error: {error}</p>
-        <p>Check console for details</p>
-      </div>
-    );
+    console.warn('WordPress API not available, using hardcoded fallback:', error);
   }
 
   return (
@@ -330,7 +314,9 @@ export default function Home() {
             {getACF('home_blog_highlight.blog_posts')?.map((post, index) => (
               <div key={index} className="insight-card">
                 <span className="insight-badge">{t('insights_badge')}</span>
-                <h3>{post.title?.rendered || post.title}</h3>
+                {/* ========== WORDPRESS DATA ========== */}
+                <h3>{decodeHTML(post.title?.rendered || post.title)}</h3>
+                {/* ========== END WORDPRESS DATA ========== */}
               </div>
             ))}
             {/* ========== END WORDPRESS DATA (POSTS) ========== */}
