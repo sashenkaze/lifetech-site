@@ -25,7 +25,43 @@ export default function Home() {
         
         const data = await response.json();
         if (data && data.length > 0) {
-          setWpData(data[0]); // Ambil page pertama
+          const pageData = data[0];
+          
+          // Fetch post details untuk blog highlight
+          if (pageData.acf?.home_blog_highlight) {
+            const { post_1, post_2, post_3 } = pageData.acf.home_blog_highlight;
+            const posts = [];
+            
+            // Fetch each post detail
+            if (post_1) {
+              const postRes1 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_1}`);
+              if (postRes1.ok) {
+                const postData1 = await postRes1.json();
+                posts.push(postData1);
+              }
+            }
+            
+            if (post_2) {
+              const postRes2 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_2}`);
+              if (postRes2.ok) {
+                const postData2 = await postRes2.json();
+                posts.push(postData2);
+              }
+            }
+            
+            if (post_3) {
+              const postRes3 = await fetch(`http://localhost/wordpress/wp-json/wp/v2/posts/${post_3}`);
+              if (postRes3.ok) {
+                const postData3 = await postRes3.json();
+                posts.push(postData3);
+              }
+            }
+            
+            // Merge post data ke ACF
+            pageData.acf.home_blog_highlight.blog_posts = posts;
+          }
+          
+          setWpData(pageData);
         }
         setLoading(false);
       } catch (err) {
@@ -60,8 +96,15 @@ export default function Home() {
       console.log('Full data:', wpData);
       console.log('ACF fields:', wpData.acf);
       console.log('home_overview:', wpData.acf.home_overview);
+      console.log('home_beetpos:', wpData.acf.home_beetpos);
+      console.log('home_beettix:', wpData.acf.home_beettix);
+      console.log('home_blog_highlight:', wpData.acf.home_blog_highlight);
       console.log('Card 1:', getACF('home_overview.card_1'));
       console.log('Card 2:', getACF('home_overview.card_2'));
+      console.log('Post 1:', getACF('home_blog_highlight.post_1'));
+      console.log('Post 2:', getACF('home_blog_highlight.post_2'));
+      console.log('Post 3:', getACF('home_blog_highlight.post_3'));
+      console.log('Blog Posts (fetched):', getACF('home_blog_highlight.blog_posts'));
     }
   }, [wpData]);
   // ========== END DEBUG ==========
@@ -284,17 +327,12 @@ export default function Home() {
           </div>
           <div className="insight-grid">
             {/* ========== WORDPRESS DATA (POSTS 1-3) ========== */}
-            {[1, 2, 3].map((postNum) => {
-              const post = getACF(`home_blog_highlight.post_${postNum}`);
-              if (!post) return null;
-              
-              return (
-                <div key={postNum} className="insight-card">
-                  <span className="insight-badge">{t('insights_badge')}</span>
-                  <h3>{post.post_title}</h3>
-                </div>
-              );
-            })}
+            {getACF('home_blog_highlight.blog_posts')?.map((post, index) => (
+              <div key={index} className="insight-card">
+                <span className="insight-badge">{t('insights_badge')}</span>
+                <h3>{post.title?.rendered || post.title}</h3>
+              </div>
+            ))}
             {/* ========== END WORDPRESS DATA (POSTS) ========== */}
 
             {/* ========== HARDCODED (ORIGINAL - COMMENTED) ========== 
