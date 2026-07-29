@@ -1,5 +1,16 @@
 // TODO: Replace this static data with fetch from WordPress Headless CMS REST API.
-// Each solution will be a WordPress Custom Post Type with ACF fields matching this structure.
+// WordPress endpoint: http://localhost/wordpress/wp-json/wp/v2/pages?slug=solutions&_embed
+// ACF Field Group: "Solutions Fields" with structure (ACF Free + Repeaterly compatible):
+// - section_eyebrow (Text) - Optional
+// - section_title (Text) - Section title
+// - section_sub (Text Area) - Optional subtitle
+// - categories (Repeater) - Array of categories
+//   - key (Text) - Category key (e.g., 'banking')
+//   - title (Text) - Category title (ID or EN based on page language)
+//   - items (Repeater) - Array of items in category
+//     - name (Text) - Item name/title
+//     - description (Text Area) - Item description
+// Polylang setup: Create 2 pages - /solutions/ (ID) and /solutions-en/ (EN)
 
 export const SOLUTION_DETAILS = [
   {

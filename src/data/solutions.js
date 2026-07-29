@@ -1,3 +1,22 @@
+// ========== DEPRECATED: Static solutions data ==========
+// This file is kept for reference only.
+// WordPress Headless CMS is now the source of truth for solutions data.
+//
+// ACF Field Group: "Solutions Fields" (Enhanced Repeater plugin compatible)
+// Structure:
+//   section_eyebrow (Text)
+//   section_title (Text)
+//   section_sub (Text Area)
+//   banking_solution (Group) - see Solutions.jsx for full structure
+//   multifinance_solution (Group)
+//   insurance_solution (Group)
+//   regtech_solution (Group)
+//   blockchain_solution (Group)
+//   enterprise_solution (Group)
+//
+// Use WordPress API: GET /wp-json/wp/v2/pages?slug=solutions&_fields=acf
+// For more details, see src/pages/Solutions.jsx
+
 export const SOLUTIONS = [
   {key:'banking', id:'Perbankan', en:'Banking', items:[
     {name:'ATM Multivendor Software', id:'Mengelola ATM dari berbagai vendor dalam satu platform terpusat.', en:'Manage ATMs from multiple vendors through one centralized platform.'},
