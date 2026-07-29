@@ -64,7 +64,7 @@ export default function Header() {
           <nav className="nav-quick" aria-label="Quick navigation">
             <Link to="/solutions" aria-current={isActive('/solutions') ? 'page' : undefined}>{t('nav_solutions')}</Link>
             <a href="https://backoffice.beetpos.com/auth/login" target="_blank" rel="noopener">{t('nav_beetpos')}</a>
-            <a href="https://beettix.lifetech.co.id/login" target="_blank" rel="noopener">{t('nav_beettix')}</a>
+            <a href="https://beetix.id/" target="_blank" rel="noopener">{t('nav_beettix')}</a>
             <Link to="/contact" className="filled-green">{t('nav_contactus')}</Link>
           </nav>
           <div className="nav-tools">

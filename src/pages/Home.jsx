@@ -251,7 +251,7 @@ export default function Home() {
                 <h2>{getACF('home_beettix.title')}</h2>
                 <p>{getACF('home_beettix.subtitle')}</p>
                 <div className="mini-ctas">
-                  <a href={getACF('home_beettix.primary_btn_link') || 'https://beettix.lifetech.co.id/login'} target="_blank" rel="noopener" className="btn btn-blue">
+                  <a href={getACF('home_beettix.primary_btn_link') || 'https://beetix.id/'} target="_blank" rel="noopener" className="btn btn-blue">
                     <span>{getACF('home_beettix.primary_btn_text')}</span>
                   </a>
                   <Link to="/contact" className="btn btn-ghost">{getACF('home_beettix.secondary_btn_text')}</Link>
