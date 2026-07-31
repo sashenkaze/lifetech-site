@@ -277,10 +277,14 @@ footer ul a:hover{color:#fff;}
 .sol-about p{font-size:16px; line-height:1.8; color:var(--ink-soft); margin-top:16px;}
 
 .features-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:32px;}
-.feature-card{border:1px solid var(--line); border-radius:var(--radius); padding:28px 24px; background:var(--card);}
-.feature-card .feat-icon{width:40px; height:40px; border-radius:10px; background:var(--bg-alt); display:flex; align-items:center; justify-content:center; margin-bottom:16px;}
-.feature-card .feat-icon svg{width:20px; height:20px; color:var(--green);}
-.feature-card h3{font-size:15px; font-weight:600; margin-bottom:8px;}
+.feature-card{border:1px solid var(--line); border-radius:var(--radius); padding:28px 24px; background:var(--card); transition:all .3s ease; cursor:default;}
+.feature-card:hover{border-color:var(--green); transform:translateY(-4px); box-shadow:0 12px 24px -8px rgba(0,0,0,.12);}
+.feature-card .feat-icon{width:40px; height:40px; border-radius:10px; background:var(--bg-alt); display:flex; align-items:center; justify-content:center; margin-bottom:16px; transition:background .3s ease;}
+.feature-card:hover .feat-icon{background:var(--green);}
+.feature-card:hover .feat-icon svg{color:var(--on-green);}
+.feature-card .feat-icon svg{width:20px; height:20px; color:var(--green); transition:color .3s ease;}
+.feature-card h3{font-size:15px; font-weight:600; margin-bottom:8px; transition:color .3s ease;}
+.feature-card:hover h3{color:var(--green);}
 .feature-card p{font-size:13.5px; color:var(--ink-soft); line-height:1.6;}
 
 .related-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:32px;}

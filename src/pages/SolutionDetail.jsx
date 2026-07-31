@@ -22,19 +22,22 @@ export default function SolutionDetail() {
   const { slug } = useParams();
   const { lang } = useApp();
 
-  const [pageData, setPageData] = useState(null);
+  const [wpBoth, setWpBoth] = useState({ id: null, en: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    const fetchPage = async () => {
+    const fetchBoth = async () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await fetchDetailPage(slug);
+        const [idData, enData] = await Promise.all([
+          fetchDetailPage(slug).catch(() => null),
+          fetchDetailPage(`${slug}-en`).catch(() => null),
+        ]);
         if (!cancelled) {
-          setPageData(data);
+          setWpBoth({ id: idData, en: enData });
           setLoading(false);
         }
       } catch (err) {
@@ -45,11 +48,11 @@ export default function SolutionDetail() {
         }
       }
     };
-    fetchPage();
+    fetchBoth();
     return () => { cancelled = true; };
   }, [slug]);
 
-  const acf = pageData?.acf ?? null;
+  const acf = wpBoth[lang]?.acf ?? null;
   const getACF = useCallback((key) => {
     if (!acf) return null;
     const parts = key.split('.');
