@@ -19,22 +19,7 @@ async function fetchHomePage(langCode) {
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found`);
-  const pageData = data[0];
-
-  // Fetch blog posts paralel — hanya jika ada highlight
-  const highlight = pageData.acf?.home_blog_highlight;
-  if (highlight) {
-    const ids = [highlight.post_1, highlight.post_2, highlight.post_3].filter(Boolean);
-    const posts = await Promise.all(
-      ids.map(id =>
-        fetch(`${WP_BASE}/posts/${id}?_fields=id,title`)
-          .then(r => r.ok ? r.json() : null)
-      )
-    );
-    pageData.acf.home_blog_highlight.blog_posts = posts.filter(Boolean);
-  }
-
-  return pageData;
+  return data[0];
 }
 
 export default function Home() {
@@ -80,10 +65,67 @@ export default function Home() {
     return path.split('.').reduce((obj, key) => (obj && typeof obj === 'object' ? obj[key] : null), acf);
   }, [acf]);
 
+  // State for media URLs
+  const [mediaUrls, setMediaUrls] = useState({});
+
+  // Fetch media URLs from WordPress
+  useEffect(() => {
+    const fetchMediaUrls = async () => {
+      const blogCards = getACF('home_blog_highlight.blog_cards');
+      if (!blogCards || !Array.isArray(blogCards)) return;
+
+      const mediaIds = blogCards
+        .map(card => card.blog_image)
+        .filter(id => id && /^\d+$/.test(id));
+
+      if (mediaIds.length === 0) return;
+
+      try {
+        const mediaPromises = mediaIds.map(id =>
+          fetch(`${WP_BASE}/media/${id}`)
+            .then(res => res.ok ? res.json() : null)
+            .catch(() => null)
+        );
+
+        const mediaData = await Promise.all(mediaPromises);
+        
+        const urlMap = {};
+        mediaData.forEach((media, idx) => {
+          if (media && media.source_url) {
+            urlMap[mediaIds[idx]] = media.source_url;
+          }
+        });
+
+        setMediaUrls(urlMap);
+        console.log('[Home] Media URLs loaded:', urlMap);
+      } catch (err) {
+        console.error('[Home] Error fetching media:', err);
+      }
+    };
+
+    fetchMediaUrls();
+  }, [acf, getACF]);
+
   // Skeleton inline sederhana
   const Sk = ({ w = '100%', h = '20px', mb = '0', r = '4px' }) => (
     <div className="skeleton" style={{ width: w, height: h, marginBottom: mb, borderRadius: r }} />
   );
+
+  // Debug console for video fields
+  useEffect(() => {
+    console.log('[Home] Loading state:', loading);
+    console.log('[Home] ACF loaded:', !!acf);
+    
+    if (acf) {
+      console.log('[Home] ACF Data loaded:', acf);
+      console.log('[Home] BeetPOS preview_video:', getACF('home_beetpos.preview_video'));
+      console.log('[Home] BeetTIX preview_video:', getACF('home_beettix.preview_video'));
+      
+      // Check if video elements should render
+      console.log('[Home] BeetPOS video should render:', !loading && true); // Using local video
+      console.log('[Home] BeetTIX video should render:', !loading && true); // Using local video
+    }
+  }, [acf, getACF, loading]);
 
   if (error) {
     return (
@@ -226,6 +268,22 @@ export default function Home() {
               </>
             )}
           </div>
+          {loading ? (
+            <div className="mini-preview skeleton" style={{ minHeight: '140px', borderRadius: '20px' }} />
+          ) : (
+            // TEMPORARY: Using local video for testing
+            // TODO: Switch back to ACF after testing: getACF('home_beetpos.preview_video')
+            <div className="mini-preview shadow">
+              <video
+                src="/assets/beetpos_prev.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="preview-video"
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -259,6 +317,22 @@ export default function Home() {
               </>
             )}
           </div>
+          {loading ? (
+            <div className="mini-preview skeleton" style={{ minHeight: '240px', borderRadius: '20px' }} />
+          ) : (
+            // TEMPORARY: Using local video for testing
+            // TODO: Switch back to ACF after testing: getACF('home_beettix.preview_video')
+            <div className="mini-preview">
+              <video
+                src="/assets/beettix_prev.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="preview-video"
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -291,12 +365,45 @@ export default function Home() {
               ? [...Array(3)].map((_, i) => (
                   <div key={i} className="insight-card skeleton" style={{ height: '140px' }} />
                 ))
-              : getACF('home_blog_highlight.blog_posts')?.map((post, i) => (
-                  <div key={i} className="insight-card">
-                    <span className="insight-badge">{t('insights_badge')}</span>
-                    <h3>{decodeHTML(post.title?.rendered || post.title)}</h3>
-                  </div>
-                ))
+              : (() => {
+                  const blogCards = getACF('home_blog_highlight.blog_cards');
+                  if (!blogCards || !Array.isArray(blogCards) || blogCards.length === 0) {
+                    return (
+                      <p style={{ color: 'var(--muted)', gridColumn: '1/-1' }}>No blog posts yet</p>
+                    );
+                  }
+                  return blogCards.map((card, idx) => {
+                    const title = getACF(`home_blog_highlight.blog_cards.${idx}.blog_title`);
+                    const image = getACF(`home_blog_highlight.blog_cards.${idx}.blog_image`);
+                    const badge = getACF(`home_blog_highlight.blog_cards.${idx}.blog_badge`);
+                    
+                    // Get image URL from mediaUrls state
+                    let imageUrl = null;
+                    if (image) {
+                      if (typeof image === 'string' && /^\d+$/.test(image)) {
+                        imageUrl = mediaUrls[image] || null;
+                      } else if (typeof image === 'string') {
+                        imageUrl = image;
+                      } else if (image?.url) {
+                        imageUrl = image.url;
+                      }
+                    }
+                    
+                    return (
+                      <div key={idx} className="insight-card">
+                        {imageUrl && (
+                          <div className="img-wrapper">
+                            <img src={imageUrl} alt={title || 'Blog image'} />
+                          </div>
+                        )}
+                        <div className="card-content">
+                          {badge && <span className="insight-badge">{badge}</span>}
+                          <h2>{title}</h2>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()
             }
           </div>
         </div>

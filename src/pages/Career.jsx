@@ -1,233 +1,131 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
-import { CAREER_I18N } from '../data/i18n';
-import { CAREER_ROLES } from '../data/about';
 
-const JOB_POSTINGS = [
-  {
-    id: "account-manager",
-    title: {
-      id: "Account Manager",
-      en: "Account Manager"
-    },
-    badges: {
-      id: ["Full-time", "On-site", "Pengalaman IT diutamakan"],
-      en: ["Full-time", "On-site", "IT Experience Preferred"]
-    },
-    subjectFormat: "(Position)_(Name)_(Domicile)",
-    emailSubject: "Account Manager_Name_Domicile",
-    description: {
-      id: [
-        "Bekerja sama dengan tim sales dan marketing untuk menentukan metode sales",
-        "Betemu dengan klien untuk melakukan direct selling",
-        "Memperkenalkan dan menjelaskan produk kepada klien serta presentasi awal saat memperkenalkan company profile",
-        "Melakukan follow up dan negosiasi terhadap klien",
-        "Membuat laporan dan evaluasi terhadap hasil follow up",
-        "Menjalin hubungan baik dengan klien",
-        "Meningkatkan penjualan agar target tercapai",
-        "Membuat budgeting untuk spesifik project yang sedang dijalankan",
-        "Mencari prospect baru dan peluang bisnis yang potensial",
-        "Bekerja sama dengan presales untuk mengatur jadwal presentasi ke klien",
-        "Koordinasi dengan principle terkait project yang sedang berjalan"
-      ],
-      en: [
-        "Collaborate with sales and marketing teams to determine sales methods",
-        "Meet with clients to perform direct selling",
-        "Introduce and explain products to clients, and deliver initial company profile presentations",
-        "Perform follow-up and negotiations with clients",
-        "Prepare reports and evaluations of follow-up results",
-        "Maintain good relationships with clients",
-        "Increase sales to achieve targets",
-        "Create budgets for specific ongoing projects",
-        "Identify new prospects and potential business opportunities",
-        "Collaborate with pre-sales to arrange client presentation schedules",
-        "Coordinate with principles regarding ongoing projects"
-      ]
-    },
-    qualifications: {
-      id: [
-        "Memiliki pengalaman min. 1 tahun",
-        "Pengalaman di bidang IT (lebih diutamakan)",
-        "Perempuan (diutamakan)",
-        "Lulusan relevan dengan bidang pekerjaan minimal S1",
-        "Dapat mengoperasikan Ms. Office",
-        "Dapat berbahasa inggris",
-        "Dapat Menajemen waktu yang baik",
-        "Memiliki komunikasi yang baik",
-        "Dapat bekerja secara tim maupun individu",
-        "Memiliki relasi kerja yang baik"
-      ],
-      en: [
-        "Minimum 1 year of experience",
-        "Experience in the IT field (preferred)",
-        "Female (preferred)",
-        "Bachelor's degree (S1) relevant to the field of work",
-        "Proficient in operating MS Office",
-        "Proficient in English",
-        "Good time management skills",
-        "Good communication skills",
-        "Able to work in a team or individually",
-        "Has good working relationships"
-      ]
-    }
-  },
-  {
-    id: "backend-developer",
-    title: {
-      id: "Backend Developer - Lifetech",
-      en: "Backend Developer - Lifetech"
-    },
-    badges: {
-      id: ["Full-time", "Hybrid / On-site", "Join Cepat"],
-      en: ["Full-time", "Hybrid / On-site", "Quick Join"]
-    },
-    subjectFormat: "(Position)_(Name)_(Domicile)",
-    emailSubject: "Backend Developer_Name_Domicile",
-    description: {
-      id: [
-        "Mendesain, mengembangkan, dan memelihara aplikasi backend yang andal, aman, dan berkinerja tinggi menggunakan Node.js dan Express.js.",
-        "Menulis kode yang bersih, terstruktur, dan maintainable dengan memanfaatkan keunggulan TypeScript.",
-        "Mengelola, mengoptimalkan, dan merancang kueri database SQL untuk memastikan responsivitas data.",
-        "Mengimplementasikan integrasi database dan manajemen model menggunakan Sequelize ORM.",
-        "Membangun dan mengintegrasikan RESTful API untuk mendukung kebutuhan aplikasi pihak frontend atau integrasi sistem lain.",
-        "Melakukan identifikasi, debugging, dan penyelesaian masalah teknis pada lingkungan development maupun production.",
-        "Bekerja sama dengan tim lintas fungsi untuk memahami kebutuhan bisnis dan menerjemahkannya ke dalam solusi teknis."
-      ],
-      en: [
-        "Design, develop, and maintain reliable, secure, and high-performance backend applications using Node.js and Express.js.",
-        "Write clean, structured, and maintainable code leveraging the benefits of TypeScript.",
-        "Manage, optimize, and design SQL database queries to ensure data responsiveness.",
-        "Implement database integration and model management using Sequelize ORM.",
-        "Build and integrate RESTful APIs to support frontend application needs or other system integrations.",
-        "Identify, debug, and resolve technical issues in both development and production environments.",
-        "Collaborate with cross-functional teams to understand business requirements and translate them into technical solutions."
-      ]
-    },
-    qualifications: {
-      id: [
-        "Memahami Node JS (Wajib)",
-        "Memahami Expres JS (Wajib)",
-        "Memahami SQL (Wajib)",
-        "Sequelize ORM (Wajib)",
-        "Memahami Typescript (Wajib)",
-        "Dibutuhkan dapat bergabung atau join cepat"
-      ],
-      en: [
-        "Proficient in Node.js (Required)",
-        "Proficient in Express.js (Required)",
-        "Proficient in SQL (Required)",
-        "Proficient in Sequelize ORM (Required)",
-        "Proficient in TypeScript (Required)",
-        "Ability to join immediately is required"
-      ]
-    }
-  },
-  {
-    id: "general-admin",
-    title: {
-      id: "General Admin",
-      en: "General Admin"
-    },
-    badges: {
-      id: ["Full-time", "On-site", "Min. SMK"],
-      en: ["Full-time", "On-site", "Min. SMK"]
-    },
-    subjectFormat: "(Position)_(Name)_(Domicile)",
-    emailSubject: "General Admin_Name_Domicile",
-    description: {
-      id: [
-        "Melakukan tugas administrasi terkait rekrutmen.",
-        "Mengurus administrasi terkait penerimaan karyawan baru.",
-        "Mengelola dan memelihara catatan karyawan, termasuk data pribadi, riwayat pekerjaan, dan informasi lainnya yang relevan.",
-        "Mengatur, menyimpan dan mencetak dokumen perusahaan sesuai kebutuhan",
-        "Dapat mengurus agenda kantor"
-      ],
-      en: [
-        "Perform administrative tasks related to recruitment.",
-        "Handle administration related to new employee onboarding.",
-        "Manage and maintain employee records, including personal data, work history, and other relevant information.",
-        "Organize, store, and print company documents as needed.",
-        "Capable of managing office agendas."
-      ]
-    },
-    qualifications: {
-      id: [
-        "Pendidikan Minimal SMK / sederajatnya",
-        "Pengalaman kerja sebagai Administrasi selama 1 tahun",
-        "Memiliki ketelitian tinggi",
-        "Mampu mengoperasikan microsoft office",
-        "Memilki komunikasi yang baik",
-        "Memiliki kemampuan manajemen waktu yang baik"
-      ],
-      en: [
-        "Minimum education SMK / equivalent",
-        "1 year of work experience in administration",
-        "High attention to detail",
-        "Proficient in operating Microsoft Office",
-        "Good communication skills",
-        "Good time management skills"
-      ]
-    }
-  },
-  {
-    id: "marketing",
-    title: {
-      id: "Marketing",
-      en: "Marketing"
-    },
-    badges: {
-      id: ["Full-time", "On-site / Hybrid", "Min. S1/D3"],
-      en: ["Full-time", "On-site / Hybrid", "Min. S1/D3"]
-    },
-    subjectFormat: "(Position)_(Name)_(Domicile)",
-    emailSubject: "Marketing_Name_Domicile",
-    description: {
-      id: [
-        "Mampu membuat planning dan menjalankan digital marketing campaigns.",
-        "Mampu membuat copywriting untuk sosial media, landing page dan materi promosi.",
-        "Mampu mengumpulkan wawasan (insights) mengenai tren pasar, analisis pesaing, dan perilaku audiens",
-        "Membantu memantau dan melaporkan metrik pemasaran harian (media sosial & iklan).",
-        "Mampu dan memahami SEO untuk visibility online"
-      ],
-      en: [
-        "Able to plan and run digital marketing campaigns.",
-        "Able to create copywriting for social media, landing pages, and promotional materials.",
-        "Able to gather insights on market trends, competitor analysis, and audience behavior.",
-        "Assist in monitoring and reporting daily marketing metrics (social media & ads).",
-        "Able to understand and implement SEO for online visibility."
-      ]
-    },
-    qualifications: {
-      id: [
-        "Pendidikan minimal S1/D3",
-        "Familiar dengan tren sosial media dan basic digital marketing tools",
-        "Memahami copywriting, creative thinking, memiliki skill komunikasi yang baik"
-      ],
-      en: [
-        "Minimum education S1/D3",
-        "Familiar with social media trends and basic digital marketing tools",
-        "Understands copywriting, creative thinking, and possesses good communication skills"
-      ]
-    }
+const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+
+async function fetchCareerPage(langCode) {
+  const slug = langCode === 'en' ? 'career-en' : 'career';
+  const url = `${WP_BASE}/pages?slug=${slug}&_fields=acf`;
+  
+  console.log(`[Career] Fetching page: ${url}`);
+  
+  const res = await fetch(url);
+  console.log(`[Career] Response status: ${res.status}`);
+  
+  if (!res.ok) {
+    const text = await res.text();
+    console.error(`[Career] Error response:`, text);
+    throw new Error(`HTTP ${res.status} fetching ${slug}`);
   }
-];
+  
+  const data = await res.json();
+  console.log(`[Career] Data received for ${slug}:`, data);
+  
+  if (!data?.length) {
+    console.error(`[Career] No page found with slug: ${slug}`);
+    console.error(`[Career] Make sure the page is published and slug is exactly "career" or "career-en"`);
+    throw new Error(`Page "${slug}" not found. Check if page exists and is published.`);
+  }
+  
+  console.log(`[Career] Successfully loaded: ${slug}`);
+  return data[0];
+}
 
 export default function Career() {
   const { lang } = useApp();
-  const t = (key) => CAREER_I18N[lang]?.[key] ?? key;
-  const [openIndex, setOpenIndex] = useState(0); // Open the first posting by default
+  const [openIndex, setOpenIndex] = useState(0);
+  const [wpBoth, setWpBoth] = useState({ id: null, en: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const toggleAccordion = (index) => {
     setOpenIndex(openIndex === index ? null : index);
   };
 
+  // Fetch both languages in parallel
+  useEffect(() => {
+    let cancelled = false;
+    const fetchBoth = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Fetch both, but don't fail if one doesn't exist
+        let idData = null;
+        let enData = null;
+        
+        try {
+          idData = await fetchCareerPage('id');
+        } catch (err) {
+          console.warn('[Career] Indonesian page not found, will use fallbacks');
+        }
+        
+        try {
+          enData = await fetchCareerPage('en');
+        } catch (err) {
+          console.warn('[Career] English page not found, will use fallbacks');
+        }
+        
+        if (!cancelled) {
+          setWpBoth({ id: idData, en: enData });
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message);
+          setLoading(false);
+          console.error('[Career] WP fetch error:', err);
+        }
+      }
+    };
+    fetchBoth();
+    return () => { cancelled = true; };
+  }, []);
+
+  const acf = wpBoth[lang]?.acf ?? null;
+  const getACF = useCallback((key) => {
+    if (!acf) return null;
+    const parts = key.split('.');
+    let result = acf;
+    for (const part of parts) {
+      if (result == null) return null;
+      result = result[part];
+    }
+    return result ?? null;
+  }, [acf]);
+
   const getMailtoUrl = (post) => {
-    const subject = encodeURIComponent(post.emailSubject);
+    const subject = encodeURIComponent(post.emailSubject || '');
     const bodyText = lang === 'id' 
-      ? `Halo Tim Rekrutmen Lifetech,\n\nSaya tertarik untuk melamar posisi ${post.title.id}.\n\nBerikut terlampir CV dan portofolio saya.\n\nSalam,\n[Nama Anda]\n[Domisili]`
-      : `Hello Lifetech Recruitment Team,\n\nI am interested in applying for the ${post.title.en} position.\n\nPlease find attached my CV and portfolio.\n\nBest regards,\n[Your Name]\n[Your Domicile]`;
+      ? `Halo Tim Rekrutmen Lifetech,\n\nSaya tertarik untuk melamar posisi ${post.jobTitle}.\n\nBerikut terlampir CV dan portofolio saya.\n\nSalam,\n[Nama Anda]\n[Domisili]`
+      : `Hello Lifetech Recruitment Team,\n\nI am interested in applying for the ${post.jobTitle} position.\n\nPlease find attached my CV and portfolio.\n\nBest regards,\n[Your Name]\n[Your Domicile]`;
     return `mailto:recruitment@lifetech.co.id?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
   };
+
+  // Debug console
+  useEffect(() => {
+    if (acf) {
+      console.log('[Career] ACF Data:', acf);
+      console.log('[Career] career_roles:', getACF('career_roles'));
+      console.log('[Career] job_postings:', getACF('job_postings'));
+    }
+  }, [acf, getACF]);
+
+  // Helper to split text by newlines into array
+  const splitLines = (text) => {
+    if (!text) return [];
+    return text.split('\n').filter(line => line.trim() !== '');
+  };
+
+  // Skeleton helper
+  const Sk = ({ w = '100%', h = '18px', mb = '0', r = '4px' }) => (
+    <div className="skeleton" style={{ width: w, height: h, marginBottom: mb, borderRadius: r }} />
+  );
+
+  // Get job postings from ACF
+  const jobPostings = getACF('job_postings') || [];
+  const careerRolesRepeater = getACF('career_roles') || [];
+  const careerRoles = careerRolesRepeater.map(role => role.career_name).filter(Boolean);
 
   return (
     <>
@@ -235,17 +133,36 @@ export default function Career() {
       <section className="pad">
         <div className="wrap career-grid">
           <div>
-            <span className="eyebrow">{t('career_eyebrow')}</span>
-            <h1 style={{ marginTop: '14px', fontSize: 'clamp(28px,3.6vw,44px)' }}>{t('career_title')}</h1>
-            <p className="sec-sub" style={{ marginTop: '14px' }}>{t('career_sub')}</p>
-            <a href="mailto:recruitment@lifetech.co.id" className="btn btn-ghost" style={{ marginTop: '26px' }}>
-              {t('career_cta')}
-            </a>
+            {loading ? (
+              <>
+                <Sk w="80px" h="13px" mb="14px" />
+                <Sk w="70%" h="40px" mb="0" r="6px" />
+                <Sk w="90%" h="18px" mb="14px" r="4px" />
+                <Sk w="140px" h="44px" r="8px" />
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">{getACF('career_eyebrow')}</span>
+                <h1 style={{ marginTop: '14px', fontSize: 'clamp(28px,3.6vw,44px)' }}>{getACF('career_title')}</h1>
+                <p className="sec-sub" style={{ marginTop: '14px' }}>{getACF('career_subtitle')}</p>
+                <a href="mailto:recruitment@lifetech.co.id" className="btn btn-ghost" style={{ marginTop: '26px' }}>
+                  {getACF('career_cta_text')}
+                </a>
+              </>
+            )}
           </div>
           <div className="chips">
-            {CAREER_ROLES.map(role => (
-              <span key={role} className="chip">{role}</span>
-            ))}
+            {loading ? (
+              <>
+                <Sk w="80px" h="32px" r="16px" />
+                <Sk w="100px" h="32px" r="16px" />
+                <Sk w="70px" h="32px" r="16px" />
+              </>
+            ) : (
+              careerRoles.map((role, idx) => (
+                <span key={idx} className="chip">{role}</span>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -254,25 +171,43 @@ export default function Career() {
       <section className="pad bg-alt" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap">
           <div className="sec-head">
-            <span className="eyebrow">
-              {lang === 'id' ? 'Lowongan Kerja' : 'We Are Hiring'}
-            </span>
-            <h2 style={{ marginTop: '14px', fontSize: 'clamp(24px,3vw,36px)' }}>
-              {lang === 'id' ? 'Bergabunglah Bersama Tim Kami' : 'Find Your Opportunity'}
-            </h2>
+            {loading ? (
+              <>
+                <Sk w="140px" h="13px" mb="12px" />
+                <Sk w="55%" h="32px" r="6px" />
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">
+                  {getACF('job_section_eyebrow')}
+                </span>
+                <h2 style={{ marginTop: '14px', fontSize: 'clamp(24px,3vw,36px)' }}>
+                  {getACF('job_section_title')}
+                </h2>
+              </>
+            )}
           </div>
 
           <div style={{ display: 'grid', gap: '16px', marginTop: '32px' }}>
-            {JOB_POSTINGS.map((post, idx) => {
+            {loading ? (
+              <>
+                <Sk w="100%" h="120px" r="12px" />
+                <Sk w="100%" h="120px" r="12px" />
+                <Sk w="100%" h="120px" r="12px" />
+              </>
+            ) : (
+              jobPostings.map((post, idx) => {
               const isOpen = openIndex === idx;
-              const titleText = lang === 'id' ? post.title.id : post.title.en;
-              const activeBadges = lang === 'id' ? post.badges.id : post.badges.en;
-              const descriptions = lang === 'id' ? post.description.id : post.description.en;
-              const qualifications = lang === 'id' ? post.qualifications.id : post.qualifications.en;
-
+              const titleText = getACF(`job_postings.${idx}.job_title`) || '';
+              const badges = splitLines(getACF(`job_postings.${idx}.job_badges`) || '');
+              const descriptions = splitLines(getACF(`job_postings.${idx}.job_description`) || '');
+              const qualifications = splitLines(getACF(`job_postings.${idx}.job_qualifications`) || '');
+              const emailSubject = getACF(`job_postings.${idx}.email_subject_format`) || '';
+              const emailAddress = getACF(`job_postings.${idx}.email_address`) || 'recruitment@lifetech.co.id';
+              
               return (
                 <div
-                  key={post.id}
+                  key={idx}
                   className="vm-card"
                   style={{
                     padding: '24px 30px',
@@ -299,7 +234,7 @@ export default function Career() {
                         {titleText}
                       </h3>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {activeBadges.map((badge, bIdx) => (
+                        {badges.map((badge, bIdx) => (
                           <span
                             key={bIdx}
                             className="insight-badge"
@@ -424,14 +359,14 @@ export default function Career() {
                           {lang === 'id' ? 'Kirim CV & Portofolio ke:' : 'Send CV & Portfolio to:'}
                         </span>
                         <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--ink)' }}>
-                          recruitment@lifetech.co.id
+                          {emailAddress}
                         </span>
                         <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          Format: <code style={{ background: 'var(--line)', padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px', color: 'var(--ink)' }}>{post.subjectFormat}</code>
+                          Format: <code style={{ background: 'var(--line)', padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px', color: 'var(--ink)' }}>{emailSubject}</code>
                         </span>
                       </div>
 
-                      <a href={getMailtoUrl(post)} className="btn btn-primary" style={{ padding: '10px 20px', fontSize: '13px' }}>
+                      <a href={`mailto:${emailAddress}?subject=${encodeURIComponent(emailSubject)}`} className="btn btn-primary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                         <span>{lang === 'id' ? 'Kirim Lamaran' : 'Apply Now'}</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: '14px', height: '14px' }}>
                           <line x1="22" y1="2" x2="11" y2="13"/>
@@ -442,7 +377,7 @@ export default function Career() {
                   </div>
                 </div>
               );
-            })}
+            }))}
           </div>
         </div>
       </section>

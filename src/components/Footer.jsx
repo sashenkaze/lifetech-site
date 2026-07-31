@@ -28,8 +28,8 @@ export default function Footer() {
         <div>
           <h4>{t('footer_connect_label')}</h4>
           <ul>
-            <li><a href="mailto:hello@lifetech.co.id">Email</a></li>
-            <li><a href="https://wa.me/6285133834350">WhatsApp</a></li>
+            <li><a href="mailto:lifetechid@gmail.com">Email</a></li>
+            <li><a href="https://wa.me/6285133834350" target='_blank'>WhatsApp</a></li>
             <li><Link to="/contact">{t('nav_contactus')}</Link></li>
           </ul>
         </div>

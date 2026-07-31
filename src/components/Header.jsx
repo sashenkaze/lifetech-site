@@ -59,11 +59,19 @@ export default function Header() {
       <header>
         <div className="wrap nav">
           <Link to="/" className="logo">
-            <span className="dot"></span>Lifetech<span style={{color:'var(--green)'}}>.</span>
+            <img 
+              src="/assets/lifetech_images-removebg-preview.png" 
+              alt="Lifetech Logo"
+              style={{ 
+                height: '32px', 
+                width: 'auto',
+                display: 'block'
+              }}
+            />
           </Link>
           <nav className="nav-quick" aria-label="Quick navigation">
             <Link to="/solutions" aria-current={isActive('/solutions') ? 'page' : undefined}>{t('nav_solutions')}</Link>
-            <a href="https://backoffice.beetpos.com/auth/login" target="_blank" rel="noopener">{t('nav_beetpos')}</a>
+            <a href="https://beet-enterprise.beetpos.com/beetpos" target="_blank" rel="noopener">{t('nav_beetpos')}</a>
             <a href="https://beetix.id/" target="_blank" rel="noopener">{t('nav_beettix')}</a>
             <Link to="/contact" className="filled-green">{t('nav_contactus')}</Link>
           </nav>
