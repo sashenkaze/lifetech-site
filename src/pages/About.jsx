@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
-import { ABOUT_I18N } from '../data/i18n';
 
 const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
 
@@ -15,7 +14,6 @@ async function fetchAboutPage(langCode) {
 
 export default function About() {
   const { lang } = useApp();
-  const t = useCallback((key) => ABOUT_I18N[lang]?.[key] ?? key, [lang]);
 
   // ========== WordPress CMS State ==========
   const [wpBoth, setWpBoth]   = useState({ id: null, en: null });

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { HOME_I18N } from '../data/i18n';
 import { useState, useEffect, useCallback } from 'react';
 
 const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
@@ -24,7 +23,6 @@ async function fetchHomePage(langCode) {
 
 export default function Home() {
   const { lang } = useApp();
-  const t = useCallback((key) => HOME_I18N[lang]?.[key] ?? key, [lang]);
 
   // ========== WORDPRESS: prefetch kedua bahasa sekaligus ==========
   const [wpBoth, setWpBoth]   = useState({ id: null, en: null });
@@ -356,7 +354,7 @@ export default function Home() {
               )}
             </div>
             <Link to={getACF('home_blog_highlight.cta_link') || '/insights'} className="btn btn-ghost">
-              {getACF('home_blog_highlight.cta_text') || t('blog_highlight_cta')}
+              {getACF('home_blog_highlight.cta_text')}
             </Link>
           </div>
 

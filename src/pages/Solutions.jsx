@@ -167,7 +167,8 @@ export default function Solutions() {
         key,
         title,
         items: cards.map(card => ({
-          name: resolveCardTitle(card)
+          name: resolveCardTitle(card),
+          detailSlug: card.detail_slug || ''
         })).filter(item => item.name)
       };
     }).filter(Boolean);
@@ -231,27 +232,46 @@ export default function Solutions() {
               </div>
 
               <div className="sol-grid">
-                {activeCategory?.items?.map((item, i) => (
-                  <div
-                    key={item.name || i}
-                    className="sol-item"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/solutions/${toSlug(item.name)}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate(`/solutions/${toSlug(item.name)}`);
-                      }
-                    }}
-                  >
-                    <span className="idx">{String(i + 1).padStart(2, '0')}</span>
-                    <span>{item.name}</span>
-                    <svg style={{ marginLeft: 'auto', width: '14px', height: '14px', color: 'var(--muted)', flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <path d="M5 12h14M12 5l7 7-7 7"/>
-                    </svg>
-                  </div>
-                ))}
+                {activeCategory?.items?.map((item, i) => {
+                  const hasDetail = item.detailSlug && item.detailSlug.trim() !== '';
+                  const content = (
+                    <>
+                      <span className="idx">{String(i + 1).padStart(2, '0')}</span>
+                      <span>{item.name}</span>
+                      {hasDetail && (
+                        <svg style={{ marginLeft: 'auto', width: '14px', height: '14px', color: 'var(--muted)', flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                      )}
+                    </>
+                  );
+                  
+                  if (hasDetail) {
+                    return (
+                      <div
+                        key={item.name || i}
+                        className="sol-item"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/solutions/${item.detailSlug}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigate(`/solutions/${item.detailSlug}`);
+                          }
+                        }}
+                      >
+                        {content}
+                      </div>
+                    );
+                  }
+                  
+                  return (
+                    <div key={item.name || i} className="sol-item" style={{ cursor: 'default' }}>
+                      {content}
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}

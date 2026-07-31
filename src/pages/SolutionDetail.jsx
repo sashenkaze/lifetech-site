@@ -1,34 +1,73 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { SOLUTION_DETAILS } from '../data/solutionDetails';
-import { SOLUTIONS } from '../data/solutions';
+
+const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+
+async function fetchDetailPage(slug) {
+  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf,title`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
+  const data = await res.json();
+  if (!data?.length) throw new Error(`Page "${slug}" not found`);
+  return data[0];
+}
+
+// Enhanced Repeater normalizer
+function normalizeEnhancedRepeater(itemsObj) {
+  if (!itemsObj || typeof itemsObj !== 'object' || Array.isArray(itemsObj)) return itemsObj ?? [];
+  return Object.values(itemsObj).filter(Boolean);
+}
 
 export default function SolutionDetail() {
   const { slug } = useParams();
   const { lang } = useApp();
-  const navigate = useNavigate();
 
-  const solution = SOLUTION_DETAILS.find(s => s.slug === slug);
+  const [pageData, setPageData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  if (!solution) {
-    return (
-      <section className="pad">
-        <div className="wrap" style={{ textAlign: 'center', paddingTop: '80px' }}>
-          <h1 style={{ fontSize: '48px', marginBottom: '16px' }}>404</h1>
-          <p style={{ color: 'var(--muted)', marginBottom: '24px' }}>Solution not found.</p>
-          <Link to="/solutions" className="btn btn-primary">Back to Solutions</Link>
-        </div>
-      </section>
-    );
-  }
+  useEffect(() => {
+    let cancelled = false;
+    const fetchPage = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await fetchDetailPage(slug);
+        if (!cancelled) {
+          setPageData(data);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message);
+          setLoading(false);
+          console.error('[SolutionDetail] WP fetch error:', err);
+        }
+      }
+    };
+    fetchPage();
+    return () => { cancelled = true; };
+  }, [slug]);
 
-  const categoryData = SOLUTIONS.find(c => c.key === solution.category);
-  const categoryName = categoryData ? (lang === 'id' ? categoryData.id : categoryData.en) : solution.category;
+  const acf = pageData?.acf ?? null;
+  const getACF = useCallback((key) => {
+    if (!acf) return null;
+    const parts = key.split('.');
+    let result = acf;
+    for (const part of parts) {
+      if (result == null) return null;
+      result = result[part];
+    }
+    return result ?? null;
+  }, [acf]);
 
-  const relatedSolutions = SOLUTION_DETAILS
-    .filter(s => s.category === solution.category && s.slug !== slug)
-    .slice(0, 3);
+  // Split text area into lines
+  const splitLines = (text) => {
+    if (!text) return [];
+    return text.split('\n').filter(line => line.trim() !== '');
+  };
 
+  // Icon renderer (same as before)
   const renderIcon = (iconName) => {
     const icons = {
       database: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>,
@@ -68,6 +107,32 @@ export default function SolutionDetail() {
     </svg>
   );
 
+  // Skeleton helper
+  const Sk = ({ w = '100%', h = '18px', mb = '0', r = '4px' }) => (
+    <div className="skeleton" style={{ width: w, height: h, marginBottom: mb, borderRadius: r }} />
+  );
+
+  // 404 or error state
+  if (error) {
+    return (
+      <section className="pad">
+        <div className="wrap" style={{ textAlign: 'center', paddingTop: '80px' }}>
+          <h1 style={{ fontSize: '48px', marginBottom: '16px' }}>404</h1>
+          <p style={{ color: 'var(--muted)', marginBottom: '24px' }}>Solution not found.</p>
+          <Link to="/solutions" className="btn btn-primary">Back to Solutions</Link>
+        </div>
+      </section>
+    );
+  }
+
+  const title = getACF('detail_title');
+  const subtitle = getACF('detail_subtitle');
+  const overviewPoints = splitLines(getACF('detail_overview_points'));
+  const aboutText = getACF('detail_about');
+  const features = normalizeEnhancedRepeater(getACF('detail_features'));
+  const brochureUrl = getACF('detail_brochure_url');
+  const scheduleDemoUrl = getACF('detail_schedule_demo_url');
+
   return (
     <>
       {/* ===== HERO SECTION ===== */}
@@ -92,93 +157,131 @@ export default function SolutionDetail() {
           <div className="sol-detail-grid">
             {/* LEFT */}
             <div>
-              <span className="eyebrow">{categoryName}</span>
-              <h1>{solution.title}</h1>
-              <p className="lead">{lang === 'id' ? solution.subtitle.id : solution.subtitle.en}</p>
-              <div className="sol-detail-ctas">
-                {solution.scheduleDemoUrl ? (
-                  <Link to={solution.scheduleDemoUrl} className="btn btn-primary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    Schedule Demo
-                  </Link>
-                ) : null}
-                {solution.brochureUrl ? (
-                  <a href={solution.brochureUrl} className="btn btn-ghost" target="_blank" rel="noreferrer">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download Brochure
-                  </a>
-                ) : (
-                  <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download Brochure
-                  </Link>
-                )}
-              </div>
+              {loading ? (
+                <>
+                  <Sk w="100px" h="13px" mb="12px" />
+                  <Sk w="80%" h="42px" mb="14px" r="6px" />
+                  <Sk w="90%" h="16px" mb="24px" />
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <Sk w="140px" h="44px" r="8px" />
+                    <Sk w="140px" h="44px" r="8px" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="eyebrow">{title}</span>
+                  <h1>{title}</h1>
+                  <p className="lead">{subtitle}</p>
+                  <div className="sol-detail-ctas">
+                    {scheduleDemoUrl ? (
+                      <Link to={scheduleDemoUrl} className="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        Schedule Demo
+                      </Link>
+                    ) : null}
+                    {brochureUrl ? (
+                      <a href={brochureUrl} className="btn btn-ghost" target="_blank" rel="noreferrer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download Brochure
+                      </a>
+                    ) : (
+                      <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download Brochure
+                      </Link>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
             {/* RIGHT */}
             <div className="sol-overview-card">
-              <h3>Solution Overview</h3>
-              <ul className="sol-overview-points">
-                {solution.hero.overviewPoints.map((pt, i) => (
-                  <li key={i}>
-                    {checkIcon}
-                    <span>{lang === 'id' ? pt.id : pt.en}</span>
-                  </li>
-                ))}
-              </ul>
+              {loading ? (
+                <>
+                  <Sk w="120px" h="12px" mb="14px" />
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
+                      <Sk w="16px" h="16px" r="4px" />
+                      <Sk w="80%" h="14px" />
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <h3>Solution Overview</h3>
+                  <ul className="sol-overview-points">
+                    {overviewPoints.map((pt, i) => (
+                      <li key={i}>
+                        {checkIcon}
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
         </div>
       </section>
 
       {/* ===== ABOUT SECTION ===== */}
-      <section className="sol-about bg-alt">
-        <div className="wrap">
-          <div className="sol-about-inner">
-            <span className="eyebrow">About</span>
-            <h2 style={{ fontSize: 'clamp(24px,3vw,36px)', marginTop: '14px', lineHeight: '1.2' }}>{solution.title}</h2>
-            <p>{lang === 'id' ? solution.about.id : solution.about.en}</p>
+      {aboutText && (
+        <section className="sol-about bg-alt">
+          <div className="wrap">
+            <div className="sol-about-inner">
+              {loading ? (
+                <>
+                  <Sk w="60px" h="13px" mb="14px" />
+                  <Sk w="70%" h="34px" mb="14px" r="6px" />
+                  <Sk w="100%" h="16px" mb="8px" />
+                  <Sk w="100%" h="16px" mb="8px" />
+                  <Sk w="80%" h="16px" />
+                </>
+              ) : (
+                <>
+                  <span className="eyebrow">{lang === 'id' ? 'Tentang' : 'About'}</span>
+                  <h2 style={{ fontSize: 'clamp(24px,3vw,36px)', marginTop: '14px', lineHeight: '1.2' }}>{title}</h2>
+                  <p>{aboutText}</p>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ===== KEY FEATURES SECTION ===== */}
-      <section className="pad">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="eyebrow">Key Features</span>
-            <h2>What makes it powerful.</h2>
-          </div>
-          <div className="features-grid">
-            {solution.features.map((feat, i) => (
-              <div className="feature-card" key={i}>
-                <div className="feat-icon" aria-hidden="true">
-                  {renderIcon(feat.icon)}
-                </div>
-                <h3>{lang === 'id' ? feat.title.id : feat.title.en}</h3>
-                <p>{lang === 'id' ? feat.description.id : feat.description.en}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===== RELATED PRODUCTS SECTION ===== */}
-      {relatedSolutions.length > 0 && (
-        <section className="pad bg-alt">
+      {features.length > 0 && (
+        <section className="pad">
           <div className="wrap">
             <div className="sec-head">
-              <span className="eyebrow">Related Solutions</span>
-              <h2>You might also like.</h2>
+              <span className="eyebrow">{lang === 'id' ? 'Fitur Unggulan' : 'Key Features'}</span>
+              <h2>{lang === 'id' ? 'Apa yang membuatnya hebat.' : 'What makes it powerful.'}</h2>
             </div>
-            <div className="related-grid">
-              {relatedSolutions.map(rel => (
-                <Link to={`/solutions/${rel.slug}`} key={rel.slug} className="related-card" style={{ textDecoration: 'none' }}>
-                  <h3>{rel.title}</h3>
-                  <span>{lang === 'id' ? rel.subtitle.id : rel.subtitle.en}</span>
-                  <span className="arrow">Explore →</span>
-                </Link>
-              ))}
+            <div className="features-grid">
+              {loading
+                ? [...Array(6)].map((_, i) => (
+                    <div key={i} className="feature-card">
+                      <Sk w="40px" h="40px" mb="16px" r="10px" />
+                      <Sk w="70%" h="16px" mb="10px" />
+                      <Sk w="100%" h="14px" mb="6px" />
+                      <Sk w="90%" h="14px" />
+                    </div>
+                  ))
+                : features.map((feat, i) => {
+                    const featTitle = feat.feature_title || '';
+                    const featDesc = feat.feature_description || '';
+                    const featIcon = feat.feature_icon || 'zap';
+                    return (
+                      <div className="feature-card" key={i}>
+                        <div className="feat-icon" aria-hidden="true">
+                          {renderIcon(featIcon)}
+                        </div>
+                        <h3>{featTitle}</h3>
+                        <p>{featDesc}</p>
+                      </div>
+                    );
+                  })
+              }
             </div>
           </div>
         </section>
@@ -200,21 +303,34 @@ export default function SolutionDetail() {
         </div>
         <div className="wrap">
           <div className="sol-cta-inner">
-            <h2>Ready to transform your operations?</h2>
-            <p>
-              {lang === 'id'
-                ? 'Hubungi tim kami untuk demonstrasi langsung dan konsultasi kebutuhan bisnis Anda.'
-                : 'Contact our team for a live demo and consultation on your business needs.'}
-            </p>
-            <div className="sol-cta-btns">
-              <Link to="/contact" className="btn btn-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                Schedule Demo
-              </Link>
-              <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
-                Contact Sales
-              </Link>
-            </div>
+            {loading ? (
+              <>
+                <Sk w="60%" h="36px" mb="14px" r="6px" />
+                <Sk w="80%" h="16px" mb="32px" />
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <Sk w="140px" h="44px" r="8px" />
+                  <Sk w="120px" h="44px" r="8px" />
+                </div>
+              </>
+            ) : (
+              <>
+                <h2>{lang === 'id' ? 'Siap bertransformasi?' : 'Ready to transform your operations?'}</h2>
+                <p>
+                  {lang === 'id'
+                    ? 'Hubungi tim kami untuk demonstrasi langsung dan konsultasi kebutuhan bisnis Anda.'
+                    : 'Contact our team for a live demo and consultation on your business needs.'}
+                </p>
+                <div className="sol-cta-btns">
+                  <Link to={scheduleDemoUrl || '/contact'} className="btn btn-blue">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    {lang === 'id' ? 'Jadwalkan Demo' : 'Schedule Demo'}
+                  </Link>
+                  <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
+                    {lang === 'id' ? 'Hubungi Sales' : 'Contact Sales'}
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </section>
