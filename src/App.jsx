@@ -15,8 +15,8 @@ import Contact from './pages/Contact';
 // Base URL is /lifetech-site/ when deployed
 const basename = process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/';
 
-const isVercelOrNetlify = import.meta.env.PROD && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'));
-const routerBasename = isVercelOrNetlify ? '/' : '/lifetech-site/';
+const isGitHubPages = import.meta.env.PROD && window.location.hostname.includes('github.io');
+const routerBasename = isGitHubPages ? '/lifetech-site/' : '/';
 
 export default function App() {
   return (

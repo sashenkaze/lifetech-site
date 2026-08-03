@@ -20,7 +20,8 @@ import { CONTACT_I18N } from '../data/i18n';
 // Contact form labels (hardcoded, tidak perlu CMS):
 //   Nama Lengkap, Perusahaan, Email, Telepon, Pesan, Kirim Pesan
 
-const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+const WP_BASE = import.meta.env.VITE_WP_BASE;
 const RECIPIENT_EMAIL = 'sashenkaosazee@gmail.com';
 const STORAGE_KEY = 'lt-contact-form';
 

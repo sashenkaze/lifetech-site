@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 
-const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 async function fetchInsightsPage(langCode) {
   const slug = langCode === 'en' ? 'insights-en' : 'insights';

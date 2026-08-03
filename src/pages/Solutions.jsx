@@ -36,7 +36,8 @@ import { SERVICE_MGMT } from '../data/solutions';
 // - Items hanya punya: name (dari card_title)
 // - Tidak ada: category_description, card_short_description, slug, badge, cta_text, thumbnail_image
 
-const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 // Category configuration: maps ACF group keys to display data
 const CATEGORY_CONFIG = [

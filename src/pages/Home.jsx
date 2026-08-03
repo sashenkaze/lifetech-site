@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useState, useEffect, useCallback } from 'react';
 
-const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
+const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 // Helper decode HTML entities (fix &amp; dari WP API)
 function decodeHTML(str) {
