@@ -15,10 +15,13 @@ import Contact from './pages/Contact';
 // Base URL is /lifetech-site/ when deployed
 const basename = process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/';
 
+const isVercelOrNetlify = import.meta.env.PROD && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'));
+const routerBasename = isVercelOrNetlify ? '/' : '/lifetech-site/';
+
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter basename={basename}>
+      <BrowserRouter basename={routerBasename}>
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
