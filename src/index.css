@@ -229,7 +229,9 @@ footer ul a:hover{color:#fff;}
 @media (max-width:980px){
   .overview-grid{grid-template-columns:1fr 1fr;}
   .mini-grid{grid-template-columns:1fr;}
-  .mini-preview{width:100%; max-width:400px; justify-self:center; margin-top:24px;}
+  /* Mobile: video tampil sebelum teks (order) */
+  .mini-grid > div:first-child{order:2;}
+  .mini-preview{order:1; width:100%; max-width:400px; justify-self:center; margin-top:0; margin-bottom:24px;}
   .nav-quick{display:none;}
   .about-top{grid-template-columns:1fr;}
   .vm-grid{grid-template-columns:1fr;}

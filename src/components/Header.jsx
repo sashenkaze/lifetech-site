@@ -62,7 +62,7 @@ export default function Header() {
             <img 
               src="https://home.lifetech.co.id/static/media/logo.40322170e015bbd468271850e28d2862.svg" 
               alt="Lifetech Logo"
-              style={{ height: '24px', width: 'auto', display: 'block' }}
+              style={{ height: '38px', width: 'auto', display: 'block' }}
             />
           </Link>
           <nav className="nav-quick" aria-label="Quick navigation">
