@@ -25,6 +25,12 @@ export default function SolutionDetail() {
   const { lang } = useApp();
   const t = useCallback((key) => SOLUTION_DETAIL_I18N[lang]?.[key] ?? key, [lang]);
 
+  // Normalisasi slug: jika slug sudah berakhiran -en, jangan tambah -en lagi
+  // Ini penting karena detail_slug di ACF untuk halaman EN bisa sudah "core-banking-en"
+  const cleanSlug = slug.endsWith('-en') ? slug.replace(/-en$/, '') : slug;
+  const idSlug = cleanSlug;
+  const enSlug = `${cleanSlug}-en`;
+
   const [wpBoth, setWpBoth] = useState({ id: null, en: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -36,11 +42,16 @@ export default function SolutionDetail() {
         setLoading(true);
         setError(null);
         const [idData, enData] = await Promise.all([
-          fetchDetailPage(slug).catch(() => null),
-          fetchDetailPage(`${slug}-en`).catch(() => null),
+          fetchDetailPage(idSlug).catch(() => null),
+          fetchDetailPage(enSlug).catch(() => null),
         ]);
         if (!cancelled) {
-          setWpBoth({ id: idData, en: enData });
+          // Fallback: jika salah satu bahasa tidak ada, gunakan data yang tersedia
+          // untuk kedua bahasa agar tidak blank
+          setWpBoth({
+            id: idData || enData,
+            en: enData || idData,
+          });
           setLoading(false);
         }
       } catch (err) {
@@ -53,9 +64,10 @@ export default function SolutionDetail() {
     };
     fetchBoth();
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [idSlug, enSlug]);
 
-  const acf = wpBoth[lang]?.acf ?? null;
+  // Fallback: jika bahasa yang diminta tidak ada, gunakan bahasa lain
+  const acf = wpBoth[lang]?.acf ?? wpBoth[lang === 'id' ? 'en' : 'id']?.acf ?? null;
   const getACF = useCallback((key) => {
     if (!acf) return null;
     const parts = key.split('.');
