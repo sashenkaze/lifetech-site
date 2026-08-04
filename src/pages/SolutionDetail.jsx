@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { SOLUTION_DETAIL_I18N } from '../data/i18n';
 
 // const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
 const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 async function fetchDetailPage(slug) {
-  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf,title`);
+  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf,title&t=${Date.now()}`);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found`);
@@ -22,6 +23,7 @@ function normalizeEnhancedRepeater(itemsObj) {
 export default function SolutionDetail() {
   const { slug } = useParams();
   const { lang } = useApp();
+  const t = useCallback((key) => SOLUTION_DETAIL_I18N[lang]?.[key] ?? key, [lang]);
 
   const [wpBoth, setWpBoth] = useState({ id: null, en: null });
   const [loading, setLoading] = useState(true);
@@ -122,8 +124,8 @@ export default function SolutionDetail() {
       <section className="pad">
         <div className="wrap" style={{ textAlign: 'center', paddingTop: '80px' }}>
           <h1 style={{ fontSize: '48px', marginBottom: '16px' }}>404</h1>
-          <p style={{ color: 'var(--muted)', marginBottom: '24px' }}>Solution not found.</p>
-          <Link to="/solutions" className="btn btn-primary">Back to Solutions</Link>
+          <p style={{ color: 'var(--muted)', marginBottom: '24px' }}>{t('not_found')}</p>
+          <Link to="/solutions" className="btn btn-primary">{t('back_to_solutions')}</Link>
         </div>
       </section>
     );
@@ -180,18 +182,18 @@ export default function SolutionDetail() {
                     {scheduleDemoUrl ? (
                       <Link to={scheduleDemoUrl} className="btn btn-primary">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                        Schedule Demo
+                        {t('schedule_demo')}
                       </Link>
                     ) : null}
                     {brochureUrl ? (
                       <a href={brochureUrl} className="btn btn-ghost" target="_blank" rel="noreferrer">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        Download Brochure
+                        {t('download_brochure')}
                       </a>
                     ) : (
                       <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        Download Brochure
+                        {t('download_brochure')}
                       </Link>
                     )}
                   </div>
@@ -212,7 +214,7 @@ export default function SolutionDetail() {
                 </>
               ) : (
                 <>
-                  <h3>Solution Overview</h3>
+                  <h3>{t('solution_overview')}</h3>
                   <ul className="sol-overview-points">
                     {overviewPoints.map((pt, i) => (
                       <li key={i}>
@@ -243,7 +245,7 @@ export default function SolutionDetail() {
                 </>
               ) : (
                 <>
-                  <span className="eyebrow">{lang === 'id' ? 'Tentang' : 'About'}</span>
+                  <span className="eyebrow">{t('about_label')}</span>
                   <h2 style={{ fontSize: 'clamp(24px,3vw,36px)', marginTop: '14px', lineHeight: '1.2' }}>{title}</h2>
                   <p>{aboutText}</p>
                 </>
@@ -258,8 +260,8 @@ export default function SolutionDetail() {
         <section className="pad">
           <div className="wrap">
             <div className="sec-head">
-              <span className="eyebrow">{lang === 'id' ? 'Fitur Unggulan' : 'Key Features'}</span>
-              <h2>{lang === 'id' ? 'Apa yang membuatnya hebat.' : 'What makes it powerful.'}</h2>
+              <span className="eyebrow">{t('features_eyebrow')}</span>
+              <h2>{t('features_title')}</h2>
             </div>
             <div className="features-grid">
               {loading
@@ -318,19 +320,15 @@ export default function SolutionDetail() {
               </>
             ) : (
               <>
-                <h2>{lang === 'id' ? 'Siap bertransformasi?' : 'Ready to transform your operations?'}</h2>
-                <p>
-                  {lang === 'id'
-                    ? 'Hubungi tim kami untuk demonstrasi langsung dan konsultasi kebutuhan bisnis Anda.'
-                    : 'Contact our team for a live demo and consultation on your business needs.'}
-                </p>
+                <h2>{t('cta_title')}</h2>
+                <p>{t('cta_sub')}</p>
                 <div className="sol-cta-btns">
                   <Link to={scheduleDemoUrl || '/contact'} className="btn btn-blue">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    {lang === 'id' ? 'Jadwalkan Demo' : 'Schedule Demo'}
+                    {t('cta_schedule')}
                   </Link>
                   <Link to="/contact" className="btn btn-ghost" style={{ color: 'rgba(255,255,255,0.7)', borderColor: 'rgba(255,255,255,0.2)' }}>
-                    {lang === 'id' ? 'Hubungi Sales' : 'Contact Sales'}
+                    {t('cta_contact')}
                   </Link>
                 </div>
               </>

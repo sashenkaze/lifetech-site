@@ -59,15 +59,7 @@ export default function Header() {
       <header>
         <div className="wrap nav">
           <Link to="/" className="logo">
-            <img 
-              src="https://home.lifetech.co.id/" 
-              alt="Lifetech Logo"
-              style={{ 
-                height: '32px', 
-                width: 'auto',
-                display: 'block'
-              }}
-            />
+            <span className="dot"></span>Lifetech<span style={{color:'var(--gold)'}}>.</span>
           </Link>
           <nav className="nav-quick" aria-label="Quick navigation">
             <Link to="/solutions" aria-current={isActive('/solutions') ? 'page' : undefined}>{t('nav_solutions')}</Link>

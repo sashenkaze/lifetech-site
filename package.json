@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "https://sashenkaze.github.io/",
+  "homepage": "https://sashenkaze.github.io/lifetech-site/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

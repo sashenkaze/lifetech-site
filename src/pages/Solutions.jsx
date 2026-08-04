@@ -72,7 +72,7 @@ function resolveCardTitle(item) {
 // Fetch solutions page data dari WordPress
 async function fetchSolutionsPage(langCode) {
   const slug = langCode === 'en' ? 'solutions-en' : 'solutions';
-  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf`);
+  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf&t=${Date.now()}`);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found in WordPress`);

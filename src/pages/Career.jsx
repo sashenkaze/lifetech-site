@@ -6,7 +6,7 @@ const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 async function fetchCareerPage(langCode) {
   const slug = langCode === 'en' ? 'career-en' : 'career';
-  const url = `${WP_BASE}/pages?slug=${slug}&_fields=acf`;
+  const url = `${WP_BASE}/pages?slug=${slug}&_fields=acf&t=${Date.now()}`;
   
   console.log(`[Career] Fetching page: ${url}`);
   

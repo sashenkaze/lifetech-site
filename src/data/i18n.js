@@ -153,3 +153,34 @@ export const SOLUTIONS_I18N = {
     servicemgmt_eyebrow:'Service Management', servicemgmt_title:'Full support, from strategy to operations.'
   }
 };
+
+export const SOLUTION_DETAIL_I18N = {
+  id:{
+    schedule_demo:'Jadwalkan Demo',
+    download_brochure:'Download Brosur',
+    solution_overview:'Ringkasan Solusi',
+    about_label:'Tentang',
+    features_eyebrow:'Fitur Unggulan',
+    features_title:'Apa yang membuatnya hebat.',
+    cta_title:'Siap bertransformasi?',
+    cta_sub:'Hubungi tim kami untuk demonstrasi langsung dan konsultasi kebutuhan bisnis Anda.',
+    cta_schedule:'Jadwalkan Demo',
+    cta_contact:'Hubungi Sales',
+    not_found:'Solusi tidak ditemukan.',
+    back_to_solutions:'Kembali ke Solusi'
+  },
+  en:{
+    schedule_demo:'Schedule Demo',
+    download_brochure:'Download Brochure',
+    solution_overview:'Solution Overview',
+    about_label:'About',
+    features_eyebrow:'Key Features',
+    features_title:'What makes it powerful.',
+    cta_title:'Ready to transform your operations?',
+    cta_sub:'Contact our team for a live demo and consultation on your business needs.',
+    cta_schedule:'Schedule Demo',
+    cta_contact:'Contact Sales',
+    not_found:'Solution not found.',
+    back_to_solutions:'Back to Solutions'
+  }
+};

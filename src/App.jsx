@@ -13,8 +13,6 @@ import Contact from './pages/Contact';
 // ========== GITHUB PAGES SUPPORT ==========
 // Using BrowserRouter with basename for GitHub Pages
 // Base URL is /lifetech-site/ when deployed
-const basename = process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/';
-
 const isGitHubPages = import.meta.env.PROD && window.location.hostname.includes('github.io');
 const routerBasename = isGitHubPages ? '/lifetech-site/' : '/';
 

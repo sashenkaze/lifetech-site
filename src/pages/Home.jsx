@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useState, useEffect, useCallback } from 'react';
 
-// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
 const WP_BASE = import.meta.env.VITE_WP_BASE;
 
-// Helper decode HTML entities (fix &amp; dari WP API)
+// Helper decode HTML entities (fix & dari WP API)
 function decodeHTML(str) {
   if (!str) return '';
   const txt = document.createElement('textarea');
@@ -15,7 +14,7 @@ function decodeHTML(str) {
 
 async function fetchHomePage(langCode) {
   const slug = langCode === 'en' ? 'home-en' : 'home';
-  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf`);
+  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf&t=${Date.now()}`);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found`);
@@ -81,7 +80,7 @@ export default function Home() {
 
       try {
         const mediaPromises = mediaIds.map(id =>
-          fetch(`${WP_BASE}/media/${id}`)
+          fetch(`${WP_BASE}/media/${id}?t=${Date.now()}`)
             .then(res => res.ok ? res.json() : null)
             .catch(() => null)
         );
@@ -96,7 +95,6 @@ export default function Home() {
         });
 
         setMediaUrls(urlMap);
-        console.log('[Home] Media URLs loaded:', urlMap);
       } catch (err) {
         console.error('[Home] Error fetching media:', err);
       }
@@ -110,22 +108,6 @@ export default function Home() {
     <div className="skeleton" style={{ width: w, height: h, marginBottom: mb, borderRadius: r }} />
   );
 
-  // Debug console for video fields
-  useEffect(() => {
-    console.log('[Home] Loading state:', loading);
-    console.log('[Home] ACF loaded:', !!acf);
-    
-    if (acf) {
-      console.log('[Home] ACF Data loaded:', acf);
-      console.log('[Home] BeetPOS preview_video:', getACF('home_beetpos.preview_video'));
-      console.log('[Home] BeetTIX preview_video:', getACF('home_beettix.preview_video'));
-      
-      // Check if video elements should render
-      console.log('[Home] BeetPOS video should render:', !loading && true); // Using local video
-      console.log('[Home] BeetTIX video should render:', !loading && true); // Using local video
-    }
-  }, [acf, getACF, loading]);
-
   if (error) {
     return (
       <section className="pad">
@@ -135,6 +117,10 @@ export default function Home() {
       </section>
     );
   }
+
+  // Get video URLs from ACF with fallback to local
+  const beetposVideo = getACF('home_beetpos.preview_video') || '/assets/beetpos_prev.mp4';
+  const beettixVideo = getACF('home_beettix.preview_video') || '/assets/beettix_prev.mp4';
 
   return (
     <>
@@ -172,15 +158,15 @@ export default function Home() {
             </>
           ) : (
             <>
-              <span className="eyebrow">{getACF('home_hero.hero_eyebrow')}</span>
-              <h1 dangerouslySetInnerHTML={{ __html: getACF('home_hero.hero_title_html') }} />
-              <p className="lead">{getACF('home_hero.hero_lead')}</p>
+              <span className="eyebrow">{decodeHTML(getACF('home_hero.hero_eyebrow'))}</span>
+              <h1 dangerouslySetInnerHTML={{ __html: decodeHTML(getACF('home_hero.hero_title_html')) }} />
+              <p className="lead">{decodeHTML(getACF('home_hero.hero_lead'))}</p>
               <div className="hero-ctas">
                 <Link to="/solutions" className="btn btn-primary">
-                  <span>{getACF('home_hero.hero_cta1')}</span>
+                  <span>{decodeHTML(getACF('home_hero.hero_cta1'))}</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </Link>
-                <Link to="/contact" className="btn btn-ghost">{getACF('home_hero.hero_cta2')}</Link>
+                <Link to="/contact" className="btn btn-ghost">{decodeHTML(getACF('home_hero.hero_cta2'))}</Link>
               </div>
             </>
           )}
@@ -198,8 +184,8 @@ export default function Home() {
               </>
             ) : (
               <>
-                <span className="eyebrow">{getACF('home_overview.section_eyebrow')}</span>
-                <h2>{getACF('home_overview.section_title')}</h2>
+                <span className="eyebrow">{decodeHTML(getACF('home_overview.section_eyebrow'))}</span>
+                <h2>{decodeHTML(getACF('home_overview.section_title'))}</h2>
               </>
             )}
           </div>
@@ -226,8 +212,8 @@ export default function Home() {
                         </svg>
                       </span>
                       <div>
-                        <h3>{card.title}</h3>
-                        <span>{card.description}</span>
+                        <h3>{decodeHTML(card.title)}</h3>
+                        <span>{decodeHTML(card.description)}</span>
                       </div>
                     </Link>
                   );
@@ -254,15 +240,15 @@ export default function Home() {
             ) : (
               <>
                 <span className="beet-badge" style={{ borderColor: 'var(--line)', color: 'var(--green)' }}>
-                  {getACF('home_beetpos.badge')}
+                  {decodeHTML(getACF('home_beetpos.badge'))}
                 </span>
-                <h2>{getACF('home_beetpos.title')}</h2>
-                <p>{getACF('home_beetpos.subtitle')}</p>
+                <h2>{decodeHTML(getACF('home_beetpos.title'))}</h2>
+                <p>{decodeHTML(getACF('home_beetpos.subtitle'))}</p>
                 <div className="mini-ctas">
                   <a href={getACF('home_beetpos.primary_btn_link') || 'https://backoffice.beetpos.com/auth/login'} target="_blank" rel="noopener" className="btn btn-blue">
-                    <span>{getACF('home_beetpos.primary_btn_text')}</span>
+                    <span>{decodeHTML(getACF('home_beetpos.primary_btn_text'))}</span>
                   </a>
-                  <Link to="/beetpos" className="btn btn-ghost">{getACF('home_beetpos.secondary_btn_text')}</Link>
+                  <Link to="/beetpos" className="btn btn-ghost">{decodeHTML(getACF('home_beetpos.secondary_btn_text'))}</Link>
                 </div>
               </>
             )}
@@ -270,11 +256,9 @@ export default function Home() {
           {loading ? (
             <div className="mini-preview skeleton" style={{ minHeight: '140px', borderRadius: '20px' }} />
           ) : (
-            // TEMPORARY: Using local video for testing
-            // TODO: Switch back to ACF after testing: getACF('home_beetpos.preview_video')
             <div className="mini-preview shadow">
               <video
-                src="/assets/beetpos_prev.mp4"
+                src={beetposVideo}
                 autoPlay
                 loop
                 muted
@@ -303,15 +287,15 @@ export default function Home() {
             ) : (
               <>
                 <span className="beet-badge" style={{ borderColor: 'var(--line)', color: 'var(--green)' }}>
-                  {getACF('home_beettix.badge')}
+                  {decodeHTML(getACF('home_beettix.badge'))}
                 </span>
-                <h2>{getACF('home_beettix.title')}</h2>
-                <p>{getACF('home_beettix.subtitle')}</p>
+                <h2>{decodeHTML(getACF('home_beettix.title'))}</h2>
+                <p>{decodeHTML(getACF('home_beettix.subtitle'))}</p>
                 <div className="mini-ctas">
                   <a href={getACF('home_beettix.primary_btn_link') || 'https://beetix.id/'} target="_blank" rel="noopener" className="btn btn-blue">
-                    <span>{getACF('home_beettix.primary_btn_text')}</span>
+                    <span>{decodeHTML(getACF('home_beettix.primary_btn_text'))}</span>
                   </a>
-                  <Link to="/contact" className="btn btn-ghost">{getACF('home_beettix.secondary_btn_text')}</Link>
+                  <Link to="/contact" className="btn btn-ghost">{decodeHTML(getACF('home_beettix.secondary_btn_text'))}</Link>
                 </div>
               </>
             )}
@@ -319,11 +303,9 @@ export default function Home() {
           {loading ? (
             <div className="mini-preview skeleton" style={{ minHeight: '240px', borderRadius: '20px' }} />
           ) : (
-            // TEMPORARY: Using local video for testing
-            // TODO: Switch back to ACF after testing: getACF('home_beettix.preview_video')
             <div className="mini-preview">
               <video
-                src="/assets/beettix_prev.mp4"
+                src={beettixVideo}
                 autoPlay
                 loop
                 muted
@@ -347,15 +329,15 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  <span className="eyebrow">{getACF('home_blog_highlight.section_eyebrow')}</span>
+                  <span className="eyebrow">{decodeHTML(getACF('home_blog_highlight.section_eyebrow'))}</span>
                   <h2 style={{ marginTop: '14px', fontSize: 'clamp(24px,3vw,34px)' }}>
-                    {getACF('home_blog_highlight.section_title')}
+                    {decodeHTML(getACF('home_blog_highlight.section_title'))}
                   </h2>
                 </>
               )}
             </div>
             <Link to={getACF('home_blog_highlight.cta_link') || '/insights'} className="btn btn-ghost">
-              {getACF('home_blog_highlight.cta_text')}
+              {decodeHTML(getACF('home_blog_highlight.cta_text'))}
             </Link>
           </div>
 
@@ -372,9 +354,9 @@ export default function Home() {
                     );
                   }
                   return blogCards.map((card, idx) => {
-                    const title = getACF(`home_blog_highlight.blog_cards.${idx}.blog_title`);
+                    const title = decodeHTML(getACF(`home_blog_highlight.blog_cards.${idx}.blog_title`));
                     const image = getACF(`home_blog_highlight.blog_cards.${idx}.blog_image`);
-                    const badge = getACF(`home_blog_highlight.blog_cards.${idx}.blog_badge`);
+                    const badge = decodeHTML(getACF(`home_blog_highlight.blog_cards.${idx}.blog_badge`));
                     
                     // Get image URL from mediaUrls state
                     let imageUrl = null;

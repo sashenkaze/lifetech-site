@@ -6,7 +6,7 @@ const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 async function fetchInsightsPage(langCode) {
   const slug = langCode === 'en' ? 'insights-en' : 'insights';
-  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf`);
+  const res = await fetch(`${WP_BASE}/pages?slug=${slug}&_fields=acf&t=${Date.now()}`);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${slug}`);
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found`);
@@ -76,7 +76,7 @@ export default function Insights() {
 
       try {
         const mediaPromises = mediaIds.map(id =>
-          fetch(`${WP_BASE}/media/${id}`)
+          fetch(`${WP_BASE}/media/${id}?t=${Date.now()}`)
             .then(res => res.ok ? res.json() : null)
             .catch(() => null)
         );

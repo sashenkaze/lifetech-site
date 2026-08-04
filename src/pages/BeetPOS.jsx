@@ -28,7 +28,7 @@ export default function BeetPOS() {
             </li>
           </ul>
           <div className="beet-ctas">
-            <a href="https://backoffice.beetpos.com/auth/login" target="_blank" rel="noopener" className="btn btn-blue">
+            <a href="https://beet-enterprise.beetpos.com/registration" target="_blank" rel="noopener" className="btn btn-blue">
               <span>{t('beetpos_login')}</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
