@@ -21,6 +21,55 @@ async function fetchHomePage(langCode) {
   return data[0];
 }
 
+// Cache hasil resolve media/video di localStorage agar kunjungan berikutnya
+// tidak perlu menunggu fetch /media/{id} lagi — video langsung muncul.
+const MEDIA_CACHE_KEY = 'lifetech_media_cache_v1';
+const MEDIA_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 jam
+
+function readMediaCache() {
+  try {
+    const raw = localStorage.getItem(MEDIA_CACHE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !data.ts || Date.now() - data.ts > MEDIA_CACHE_TTL) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function writeMediaCache(urlMap, videoMap, failedMap) {
+  try {
+    localStorage.setItem(MEDIA_CACHE_KEY, JSON.stringify({ urlMap, videoMap, failedMap, ts: Date.now() }));
+  } catch {
+    // localStorage tidak tersedia (private mode) — abaikan
+  }
+}
+
+// Kumpulkan semua attachment ID (blog image + preview video) dari satu ACF data.
+// Dipakai untuk prefetch media KEDUA bahasa sekaligus, sehingga saat toggle
+// bahasa media tidak fetch ulang / tidak loading lagi.
+function collectMediaIds(acfData) {
+  const ids = [];
+  if (!acfData || typeof acfData !== 'object') return ids;
+
+  const blogCards = acfData?.home_blog_highlight?.blog_cards;
+  if (Array.isArray(blogCards)) {
+    blogCards.forEach(card => {
+      if (card && card.blog_image && /^\d+$/.test(String(card.blog_image))) {
+        ids.push(String(card.blog_image));
+      }
+    });
+  }
+
+  ['home_beetpos', 'home_beettix'].forEach(section => {
+    const raw = acfData?.[section]?.preview_video;
+    if (raw && /^\d+$/.test(String(raw))) ids.push(String(raw));
+  });
+
+  return ids;
+}
+
 export default function Home() {
   const { lang } = useApp();
 
@@ -63,45 +112,107 @@ export default function Home() {
     return path.split('.').reduce((obj, key) => (obj && typeof obj === 'object' ? obj[key] : null), acf);
   }, [acf]);
 
-  // State for media URLs
-  const [mediaUrls, setMediaUrls] = useState({});
+  // State for media URLs — init dari cache agar kunjungan berikutnya instan
+  const [mediaUrls, setMediaUrls] = useState(() => readMediaCache()?.urlMap || {});
+  const [videoUrls, setVideoUrls] = useState(() => readMediaCache()?.videoMap || {});
+  const [videoFailed, setVideoFailed] = useState(() => readMediaCache()?.failedMap || {});
+  const [wpVideoPreloaded, setWpVideoPreloaded] = useState({});
 
-  // Fetch media URLs from WordPress
+  // Fetch media + video URLs from WordPress untuk KEDUA bahasa sekaligus.
+  // Prefetch ini hanya berjalan sekali saat halaman dimuat (wpBoth terisi).
+  // Dengan begini, saat toggle bahasa media id/en sudah ter-resolve semua —
+  // blog image & video tidak loading ulang / tidak muncul skeleton lagi.
   useEffect(() => {
-    const fetchMediaUrls = async () => {
-      const blogCards = getACF('home_blog_highlight.blog_cards');
-      if (!blogCards || !Array.isArray(blogCards)) return;
+    if (!wpBoth.id || !wpBoth.en) return;
 
-      const mediaIds = blogCards
-        .map(card => card.blog_image)
-        .filter(id => id && /^\d+$/.test(id));
+    const mediaIds = [];
+    ['id', 'en'].forEach(key => {
+      collectMediaIds(wpBoth[key]?.acf).forEach(id => mediaIds.push(id));
+    });
 
-      if (mediaIds.length === 0) return;
+    const uniqueIds = [...new Set(mediaIds)];
+    if (uniqueIds.length === 0) return;
 
+    // Jika cache masih fresh dan sudah mencakup semua ID yang dibutuhkan,
+    // langsung isi state dari cache — lewati fetch jaringan.
+    const cache = readMediaCache();
+    if (cache && uniqueIds.every(id => cache.urlMap[id])) {
+      setMediaUrls(cache.urlMap);
+      setVideoUrls(cache.videoMap);
+      setVideoFailed(cache.failedMap);
+      return;
+    }
+
+    const fetchAll = async () => {
       try {
-        const mediaPromises = mediaIds.map(id =>
+        const mediaPromises = uniqueIds.map(id =>
           fetch(`${WP_BASE}/media/${id}?t=${Date.now()}`)
             .then(res => res.ok ? res.json() : null)
             .catch(() => null)
         );
 
         const mediaData = await Promise.all(mediaPromises);
-        
+
         const urlMap = {};
-        mediaData.forEach((media, idx) => {
+        const videoMap = {};
+        const failedMap = {};
+        uniqueIds.forEach((id, idx) => {
+          const media = mediaData[idx];
           if (media && media.source_url) {
-            urlMap[mediaIds[idx]] = media.source_url;
+            urlMap[id] = media.source_url;
+            if (media.mime_type && media.mime_type.startsWith('video/')) {
+              videoMap[id] = media.source_url;
+            } else {
+              failedMap[id] = true;
+            }
+          } else {
+            failedMap[id] = true;
           }
         });
 
-        setMediaUrls(urlMap);
+        setMediaUrls(prev => ({ ...prev, ...urlMap }));
+        setVideoUrls(prev => ({ ...prev, ...videoMap }));
+        setVideoFailed(prev => ({ ...prev, ...failedMap }));
+        writeMediaCache(
+          { ...readMediaCache()?.urlMap, ...urlMap },
+          { ...readMediaCache()?.videoMap, ...videoMap },
+          { ...readMediaCache()?.failedMap, ...failedMap }
+        );
       } catch (err) {
         console.error('[Home] Error fetching media:', err);
       }
     };
 
-    fetchMediaUrls();
-  }, [acf, getACF]);
+    fetchAll();
+  }, [wpBoth]);
+
+  // Preload video WP secara hidden setelah URL tersedia, supaya swap dari
+  // fallback lokal → video WP terjadi tanpa jeda loading (tanpa kedip).
+  useEffect(() => {
+    const ids = Object.keys(videoUrls);
+    if (ids.length === 0) return;
+
+    let cancelled = false;
+    ids.forEach(id => {
+      if (wpVideoPreloaded[id]) return;
+      const url = videoUrls[id];
+      const v = document.createElement('video');
+      v.preload = 'auto';
+      v.muted = true;
+      v.playsInline = true;
+      v.src = url;
+      const done = (ok) => {
+        if (!cancelled && ok) {
+          setWpVideoPreloaded(prev => (prev[id] ? prev : { ...prev, [id]: true }));
+        }
+      };
+      v.oncanplaythrough = () => done(true);
+      v.onerror = () => done(false);
+      setTimeout(() => done(false), 8000);
+    });
+
+    return () => { cancelled = true; };
+  }, [videoUrls, wpVideoPreloaded]);
 
   // Skeleton inline sederhana
   const Sk = ({ w = '100%', h = '20px', mb = '0', r = '4px' }) => (
@@ -118,9 +229,45 @@ export default function Home() {
     );
   }
 
-  // Get video URLs from ACF with fallback to local
-  const beetposVideo = getACF('home_beetpos.preview_video') || '/assets/beetpos_prev.mp4';
-  const beettixVideo = getACF('home_beettix.preview_video') || '/assets/beettix_prev.mp4';
+  // Get video URLs from ACF with fallback to local.
+  // ACF file field may return: numeric attachment ID, full URL, or object.
+  // A raw numeric ID must be resolved to its real /media/{id} URL, otherwise the
+  // browser requests http://localhost:5173/{id} (the SPA) and the video never loads.
+  // Resolve video URL. Returns { url, source }:
+  // - source 'local'   → fallback lokal, tampil instan
+  // - source 'wp'      → URL WP final (sudah di-preload, swap tanpa jeda)
+  // - source 'pending' → fallback lokal tampil dulu; video WP sedang di-resolve
+  //                      / di-preload, lalu di-swap otomatis tanpa kedip.
+  const resolveVideo = useCallback((key, fallback) => {
+    const raw = getACF(key);
+    if (!raw) return { url: fallback, source: 'local' };
+
+    if (typeof raw === 'object' && raw !== null) {
+      if (raw.url) return { url: raw.url, source: 'wp' };
+      if (raw.ID) {
+        const id = String(raw.ID);
+        if (videoUrls[id] && wpVideoPreloaded[id]) return { url: videoUrls[id], source: 'wp' };
+        if (videoUrls[id]) return { url: fallback, source: 'pending' };
+        if (videoFailed[id]) return { url: fallback, source: 'local' };
+        return { url: fallback, source: 'pending' };
+      }
+      return { url: fallback, source: 'local' };
+    }
+
+    const str = String(raw);
+    if (/^https?:\/\//i.test(str)) return { url: raw, source: 'wp' };
+    if (/^\d+$/.test(str)) {
+      if (videoUrls[str] && wpVideoPreloaded[str]) return { url: videoUrls[str], source: 'wp' };
+      if (videoUrls[str]) return { url: fallback, source: 'pending' };
+      if (videoFailed[str]) return { url: fallback, source: 'local' };
+      return { url: fallback, source: 'pending' };
+    }
+
+    return { url: fallback, source: 'local' };
+  }, [getACF, videoUrls, videoFailed, wpVideoPreloaded]);
+
+  const beetposVideo = resolveVideo('home_beetpos.preview_video', '/assets/beetpos_prev.mp4');
+  const beettixVideo = resolveVideo('home_beettix.preview_video', '/assets/beettix_prev.mp4');
 
   return (
     <>
@@ -258,7 +405,7 @@ export default function Home() {
           ) : (
             <div className="mini-preview shadow">
               <video
-                src={beetposVideo}
+                src={beetposVideo.url}
                 autoPlay
                 loop
                 muted
@@ -305,7 +452,7 @@ export default function Home() {
           ) : (
             <div className="mini-preview">
               <video
-                src={beettixVideo}
+                src={beettixVideo.url}
                 autoPlay
                 loop
                 muted
@@ -358,11 +505,19 @@ export default function Home() {
                     const image = getACF(`home_blog_highlight.blog_cards.${idx}.blog_image`);
                     const badge = decodeHTML(getACF(`home_blog_highlight.blog_cards.${idx}.blog_badge`));
                     
-                    // Get image URL from mediaUrls state
+                    // Resolve image URL — behavior sama dengan video:
+                    // - numeric ID belum di-resolve → skeleton placeholder tampil
+                    //   (img-wrapper selalu dirender, tidak ada layout shift)
+                    // - sudah di-resolve / full URL / object.url → <img> langsung
                     let imageUrl = null;
+                    let imagePending = false;
                     if (image) {
                       if (typeof image === 'string' && /^\d+$/.test(image)) {
-                        imageUrl = mediaUrls[image] || null;
+                        if (mediaUrls[image]) {
+                          imageUrl = mediaUrls[image];
+                        } else {
+                          imagePending = true;
+                        }
                       } else if (typeof image === 'string') {
                         imageUrl = image;
                       } else if (image?.url) {
@@ -372,9 +527,13 @@ export default function Home() {
                     
                     return (
                       <div key={idx} className="insight-card">
-                        {imageUrl && (
+                        {image && (
                           <div className="img-wrapper">
-                            <img src={imageUrl} alt={title || 'Blog image'} />
+                            {imagePending ? (
+                              <div className="skeleton" style={{ width: '100%', height: '100%', borderRadius: 0 }} />
+                            ) : (
+                              <img src={imageUrl} alt={title || 'Blog image'} />
+                            )}
                           </div>
                         )}
                         <div className="card-content">

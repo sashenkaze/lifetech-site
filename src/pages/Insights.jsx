@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 
-// const WP_BASE = 'http://localhost/wordpress/wp-json/wp/v2';
 const WP_BASE = import.meta.env.VITE_WP_BASE;
 
 async function fetchInsightsPage(langCode) {
@@ -11,6 +10,50 @@ async function fetchInsightsPage(langCode) {
   const data = await res.json();
   if (!data?.length) throw new Error(`Page "${slug}" not found`);
   return data[0];
+}
+
+// Cache hasil resolve media di localStorage agar kunjungan berikutnya
+// tidak perlu menunggu fetch /media/{id} lagi — gambar langsung muncul.
+const MEDIA_CACHE_KEY = 'lifetech_insights_media_cache_v1';
+const MEDIA_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 jam
+
+function readMediaCache() {
+  try {
+    const raw = localStorage.getItem(MEDIA_CACHE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !data.ts || Date.now() - data.ts > MEDIA_CACHE_TTL) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function writeMediaCache(urlMap) {
+  try {
+    localStorage.setItem(MEDIA_CACHE_KEY, JSON.stringify({ urlMap, ts: Date.now() }));
+  } catch {
+    // localStorage tidak tersedia (private mode) — abaikan
+  }
+}
+
+// Kumpulkan semua attachment ID (card_image) dari satu ACF data.
+// Dipakai untuk prefetch media KEDUA bahasa sekaligus, sehingga saat toggle
+// bahasa gambar tidak fetch ulang / tidak loading lagi.
+function collectMediaIds(acfData) {
+  const ids = [];
+  if (!acfData || typeof acfData !== 'object') return ids;
+
+  const blogCards = acfData?.blog_cards;
+  if (Array.isArray(blogCards)) {
+    blogCards.forEach(card => {
+      if (card && card.card_image && /^\d+$/.test(String(card.card_image))) {
+        ids.push(String(card.card_image));
+      }
+    });
+  }
+
+  return ids;
 }
 
 export default function Insights() {
@@ -59,71 +102,74 @@ export default function Insights() {
     return result ?? null;
   }, [acf]);
 
-  // State for media URLs
-  const [mediaUrls, setMediaUrls] = useState({});
+  // State for media URLs — init dari cache agar kunjungan berikutnya instan
+  const [mediaUrls, setMediaUrls] = useState(() => readMediaCache()?.urlMap || {});
 
-  // Fetch media URLs from WordPress
+  // Fetch media URLs dari WordPress untuk KEDUA bahasa sekaligus.
+  // Prefetch ini hanya berjalan sekali saat halaman dimuat (wpBoth terisi).
+  // Dengan begini, saat toggle bahasa media id/en sudah ter-resolve semua —
+  // gambar blog tidak loading ulang / tidak muncul skeleton lagi.
   useEffect(() => {
-    const fetchMediaUrls = async () => {
-      const blogCards = getACF('blog_cards');
-      if (!blogCards || !Array.isArray(blogCards)) return;
+    if (!wpBoth.id || !wpBoth.en) return;
 
-      const mediaIds = blogCards
-        .map(card => card.card_image)
-        .filter(id => id && /^\d+$/.test(id));
+    const mediaIds = [];
+    ['id', 'en'].forEach(key => {
+      collectMediaIds(wpBoth[key]?.acf).forEach(id => mediaIds.push(id));
+    });
 
-      if (mediaIds.length === 0) return;
+    const uniqueIds = [...new Set(mediaIds)];
+    if (uniqueIds.length === 0) return;
 
+    // Jika cache masih fresh dan sudah mencakup semua ID yang dibutuhkan,
+    // langsung isi state dari cache — lewati fetch jaringan.
+    const cache = readMediaCache();
+    if (cache && uniqueIds.every(id => cache.urlMap[id])) {
+      setMediaUrls(cache.urlMap);
+      return;
+    }
+
+    const fetchAll = async () => {
       try {
-        const mediaPromises = mediaIds.map(id =>
+        const mediaPromises = uniqueIds.map(id =>
           fetch(`${WP_BASE}/media/${id}?t=${Date.now()}`)
             .then(res => res.ok ? res.json() : null)
             .catch(() => null)
         );
 
         const mediaData = await Promise.all(mediaPromises);
-        
+
         const urlMap = {};
-        mediaData.forEach((media, idx) => {
+        uniqueIds.forEach((id, idx) => {
+          const media = mediaData[idx];
           if (media && media.source_url) {
-            urlMap[mediaIds[idx]] = media.source_url;
+            urlMap[id] = media.source_url;
           }
         });
 
-        setMediaUrls(urlMap);
-        console.log('[Insights] Media URLs loaded:', urlMap);
+        setMediaUrls(prev => ({ ...prev, ...urlMap }));
+        writeMediaCache({ ...readMediaCache()?.urlMap, ...urlMap });
       } catch (err) {
         console.error('[Insights] Error fetching media:', err);
       }
     };
 
-    fetchMediaUrls();
-  }, [acf, getACF]);
-
-  // Debug console
-  useEffect(() => {
-    if (acf) {
-      console.log('[Insights] ACF Data:', acf);
-      console.log('[Insights] blog_cards:', getACF('blog_cards'));
-      
-      // Detailed logging for each card
-      const blogCards = getACF('blog_cards');
-      if (blogCards && Array.isArray(blogCards)) {
-        console.log('[Insights] Number of cards:', blogCards.length);
-        blogCards.forEach((card, idx) => {
-          console.log(`[Insights] Card ${idx}:`, card);
-          console.log(`[Insights] Card ${idx} title:`, getACF(`blog_cards.${idx}.card_title`));
-          console.log(`[Insights] Card ${idx} image:`, getACF(`blog_cards.${idx}.card_image`));
-          console.log(`[Insights] Card ${idx} badge:`, getACF(`blog_cards.${idx}.card_badge`));
-        });
-      }
-    }
-  }, [acf, getACF]);
+    fetchAll();
+  }, [wpBoth]);
 
   // Skeleton helper
   const Sk = ({ w = '100%', h = '18px', mb = '0', r = '4px' }) => (
     <div className="skeleton" style={{ width: w, height: h, marginBottom: mb, borderRadius: r }} />
   );
+
+  if (error) {
+    return (
+      <section className="pad">
+        <div className="wrap" style={{ textAlign: 'center', paddingTop: '80px' }}>
+          <p style={{ color: 'var(--muted)' }}>Gagal memuat konten. Silakan refresh.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="pad">
@@ -159,34 +205,35 @@ export default function Insights() {
                   const image = getACF(`blog_cards.${idx}.card_image`);
                   const badge = getACF(`blog_cards.${idx}.card_badge`);
 
-                  console.log(`[Insights] Rendering card ${idx}:`, { title, image, badge });
-                  console.log(`[Insights] Image type:`, typeof image);
-                  console.log(`[Insights] Image keys:`, image ? Object.keys(image) : 'null');
-                  console.log(`[Insights] Image.url:`, image?.url);
-                  console.log(`[Insights] Image.ID:`, image?.ID);
-
-                  // Get image URL from mediaUrls state or construct it
+                  // Resolve image URL — behavior sama dengan video di Home:
+                  // - numeric ID belum di-resolve → skeleton placeholder tampil
+                  //   (img-wrapper selalu dirender, tidak ada layout shift)
+                  // - sudah di-resolve / full URL / object.url → <img> langsung
                   let imageUrl = null;
+                  let imagePending = false;
                   if (image) {
                     if (typeof image === 'string' && /^\d+$/.test(image)) {
-                      // Use fetched media URL
-                      imageUrl = mediaUrls[image] || null;
-                      console.log(`[Insights] Using media URL for ${image}:`, imageUrl);
+                      if (mediaUrls[image]) {
+                        imageUrl = mediaUrls[image];
+                      } else {
+                        imagePending = true;
+                      }
                     } else if (typeof image === 'string') {
-                      // Direct URL
                       imageUrl = image;
                     } else if (image?.url) {
-                      // File Array
                       imageUrl = image.url;
                     }
                   }
-                  console.log(`[Insights] Final imageUrl:`, imageUrl);
 
                   return (
-                    <div className="insight-card">
-                      {imageUrl && (
+                    <div key={idx} className="insight-card">
+                      {image && (
                         <div className="img-wrapper">
-                          <img src={imageUrl} alt={title || 'Blog image'} />
+                          {imagePending ? (
+                            <div className="skeleton" style={{ width: '100%', height: '100%', borderRadius: 0 }} />
+                          ) : (
+                            <img src={imageUrl} alt={title || 'Blog image'} />
+                          )}
                         </div>
                       )}
                       <div className="card-content">

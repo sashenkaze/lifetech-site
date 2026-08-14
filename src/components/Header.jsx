@@ -60,7 +60,9 @@ export default function Header() {
         <div className="wrap nav">
           <Link to="/" className="logo">
             <img 
-              src="https://home.lifetech.co.id/static/media/logo.40322170e015bbd468271850e28d2862.svg" 
+              src="
+              https://i.ibb.co.com/yF50hh2P/images-1-removebg-preview.png
+              " 
               alt="Lifetech Logo"
               style={{ height: '38px', width: 'auto', display: 'block' }}
             />
