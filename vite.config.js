@@ -5,6 +5,5 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // base: process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/',
-  base: process.env.VERCEL ? '/' : (process.env.NODE_ENV === 'production' ? '/lifetech-site/' : '/'),
+  base: process.env.GH_PAGES ? '/lifetech-site/' : '/',
 })
