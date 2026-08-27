@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { COMMON_I18N } from '../data/i18n';
 
 export default function Footer() {
-  const { lang } = useApp();
+  const { lang, theme } = useApp();
   const t = (key) => COMMON_I18N[lang][key] || key;
 
   return (
@@ -11,7 +11,11 @@ export default function Footer() {
       <div className="wrap foot-grid">
         <div className="foot-brand">
           <Link to="/" className="logo">
-            <span className="dot"></span>Lifetech<span style={{color:'var(--gold)'}}>.</span>
+            <img 
+              src='/assets/ltb-logo-white.png' 
+              alt="Lifetech Logo"
+              style={{ height: '38px', width: 'auto', display: 'block' }}
+            />
           </Link>
           <p>{t('footer_tag')}</p>
         </div>
